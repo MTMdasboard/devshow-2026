@@ -7,4 +7,9 @@ Thumbs.db
 .agents/
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+*.sqlite3
+*.db
+*.log
 
