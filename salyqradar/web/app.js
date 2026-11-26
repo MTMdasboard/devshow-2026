@@ -32,7 +32,24 @@ const BANK_LABELS = {
   generic: "Банковская выписка",
 };
 
+const FORMAT_LABELS = {
+  xlsx: "XLSX",
+  csv: "CSV",
+  "1c_txt": "1С (.txt)",
+};
+
+const ENTITY_LABELS = { ip: "ИП", too: "ТОО" };
+const CURRENT_REGIME_LABELS = {
+  snr: "СНР упрощённая декларация",
+  our_no_vat: "ОУР без НДС",
+  our_vat: "ОУР с НДС 16%",
+};
+
+const CATEGORY_LABEL_MAP = Object.fromEntries(CATEGORY_OPTIONS.map((o) => [o.value, o.label]));
+const REGIME_LABEL_MAP = Object.fromEntries(REGIME_OPTIONS.map((o) => [o.value, o.label]));
+
 const PAGE_SIZE = 50;
+let snrRateDebounceTimer = null;
 
 const state = {
   demos: [],
@@ -55,9 +72,13 @@ const el = {};
 function cacheElements() {
   const ids = [
     "session-meta", "meta-source", "meta-bank", "meta-period", "meta-holder",
-    "btn-reset-overrides", "overrides-count-badge",
-    "drop-zone", "file-input", "btn-pick-file", "demo-buttons", "server-status-pill",
+    "btn-reset-overrides", "overrides-count-badge", "btn-print-report",
+    "drop-zone", "file-input", "btn-pick-file", "demo-buttons",
+    "intake-loading-indicator", "server-status-pill",
     "error-banner", "warnings-banner", "empty-state", "dashboard", "recalc-indicator",
+    "print-generated-at", "print-meta-source", "print-meta-bank",
+    "print-meta-period", "print-meta-holder", "print-meta-params",
+    "print-tx-summary", "print-tx-body",
     "param-entity-type", "param-current-regime", "param-snr-rate", "param-snr-rate-label",
     "param-vat-mode", "param-include-unknown",
     "kpi-net-revenue", "kpi-gross-inflow", "kpi-expenses", "kpi-tx-count",
@@ -93,7 +114,36 @@ const kztPreciseFmt = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2,
 function formatKzt(value, precise = false) {
   const num = Number(value || 0);
   const formatted = precise ? kztPreciseFmt.format(num) : kztFmt.format(Math.round(num));
-  return `${formatted} ₸`;
+  return `${formatted}\u00A0₸`;
+}
+
+function formatShortKzt(value) {
+  const num = Number(value || 0);
+  if (Math.abs(num) >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}M`;
+  }
+  if (Math.abs(num) >= 1_000) {
+    return `${Math.round(num / 1_000)}k`;
+  }
+  return `${Math.round(num)}`;
+}
+
+function formatTxReason(reason) {
+  const text = String(reason || "");
+  return text.replace(/:\s*(our|snr|person|self|state|unknown)\s*$/i, (_, code) => {
+    const label = REGIME_LABEL_MAP[code.toLowerCase()];
+    return label ? `: ${label}` : `: ${code}`;
+  });
+}
+
+function setLoadingState(text) {
+  const msg = text || "";
+  el["recalc-indicator"].textContent = msg;
+  el["intake-loading-indicator"].textContent = msg;
+  state.isBusy = Boolean(msg);
+  el["demo-buttons"].querySelectorAll(".demo-btn").forEach((btn) => {
+    btn.disabled = state.isBusy;
+  });
 }
 
 function formatDateRu(isoDate) {
@@ -146,9 +196,10 @@ function renderDemoButtons() {
   el["demo-buttons"].innerHTML = state.demos
     .map((demo) => {
       const isActive = state.demoId === demo.id;
+      const fmtLabel = FORMAT_LABELS[demo.format] || demo.format;
       return `
         <button type="button" class="demo-btn ${isActive ? "active" : ""}" data-demo-id="${escapeHtml(demo.id)}">
-          <span class="demo-btn-fmt">${escapeHtml(demo.format)}</span>
+          <span class="demo-btn-fmt">${escapeHtml(fmtLabel)}</span>
           <span class="demo-btn-title">${escapeHtml(demo.title)}</span>
           <span class="demo-btn-desc">${escapeHtml(demo.description)}</span>
         </button>
@@ -165,8 +216,16 @@ function applySessionPayload(payload) {
   state.report = payload.report;
   state.tagOverrides = { ...(payload.report?.params?.tag_overrides || {}) };
   state.regimeOverrides = { ...(payload.report?.params?.regime_overrides || {}) };
+  state.filter = "all";
+  state.search = "";
   state.alertFilterIds = null;
   state.page = 1;
+  state.showAllRows = false;
+
+  el["tx-search"].value = "";
+  el["tx-filter-pills"].querySelectorAll(".pill").forEach((p) => {
+    p.classList.toggle("active", p.dataset.filter === "all");
+  });
 
   renderDemoButtons();
   renderAll();
@@ -174,7 +233,7 @@ function applySessionPayload(payload) {
 
 async function runDemo(demoId) {
   showError("");
-  el["recalc-indicator"].textContent = "Загрузка демо…";
+  setLoadingState("Загрузка демо…");
   try {
     const data = await apiRequest("/api/analyze/demo", {
       method: "POST",
@@ -185,14 +244,14 @@ async function runDemo(demoId) {
   } catch (err) {
     showError(err.message);
   } finally {
-    el["recalc-indicator"].textContent = "";
+    setLoadingState("");
   }
 }
 
 async function uploadStatementFile(file) {
   if (!file) return;
   showError("");
-  el["recalc-indicator"].textContent = "Разбор файла…";
+  setLoadingState("Разбор файла…");
 
   const params = state.report
     ? collectControlParams()
@@ -217,7 +276,7 @@ async function uploadStatementFile(file) {
   } catch (err) {
     showError(err.message);
   } finally {
-    el["recalc-indicator"].textContent = "";
+    setLoadingState("");
     el["file-input"].value = "";
   }
 }
@@ -237,7 +296,7 @@ function collectControlParams() {
 async function recalculateSession(overrideUpdates = null) {
   if (!state.sessionId) return;
   showError("");
-  el["recalc-indicator"].textContent = "Пересчёт…";
+  setLoadingState("Пересчёт…");
 
   const bodyPayload = {
     ...collectControlParams(),
@@ -257,7 +316,7 @@ async function recalculateSession(overrideUpdates = null) {
   } catch (err) {
     showError(err.message);
   } finally {
-    el["recalc-indicator"].textContent = "";
+    setLoadingState("");
   }
 }
 
@@ -270,6 +329,7 @@ function renderAll() {
   el["session-meta"].classList.remove("hidden");
 
   renderHeaderMeta(report);
+  renderPrintHeader(report);
   renderWarnings(report);
   syncControlInputs(report.params);
   renderKpis(report.summary);
@@ -277,7 +337,17 @@ function renderAll() {
   renderRisks(report.risks);
   renderSimulator(report.regime_comparison);
   renderTransactionsTable(report.transactions);
+  renderPrintTransactions(report.transactions);
   renderCalendar(report.calendar);
+}
+
+function buildHolderLabel(report) {
+  const holder = String(report.account_holder || "").trim();
+  const bin = String(report.account_holder_bin || "").trim();
+  if (holder && bin) {
+    return holder.includes(bin) ? holder : `${holder} · БИН/ИИН ${bin}`;
+  }
+  return holder || (bin ? `БИН/ИИН ${bin}` : "Владелец счёта не указан в шапке");
 }
 
 function renderHeaderMeta(report) {
@@ -286,15 +356,31 @@ function renderHeaderMeta(report) {
   const start = formatDateRu(report.summary.period_start);
   const end = formatDateRu(report.summary.period_end);
   el["meta-period"].textContent = `${start} — ${end}`;
-
-  const holderParts = [];
-  if (report.account_holder) holderParts.push(report.account_holder);
-  if (report.account_holder_bin) holderParts.push(`БИН/ИИН ${report.account_holder_bin}`);
-  el["meta-holder"].textContent = holderParts.join(" · ") || "Владелец счёта не указан в шапке";
+  el["meta-holder"].textContent = buildHolderLabel(report);
 
   const overridesCount = report.summary.manual_overrides_count || 0;
   el["overrides-count-badge"].textContent = String(overridesCount);
   el["btn-reset-overrides"].classList.toggle("hidden", overridesCount === 0);
+}
+
+function renderPrintHeader(report) {
+  const params = report.params || {};
+  const start = formatDateRu(report.summary.period_start);
+  const end = formatDateRu(report.summary.period_end);
+  const entityLabel = ENTITY_LABELS[params.entity_type] || params.entity_type;
+  const regimeLabel = CURRENT_REGIME_LABELS[params.current_regime] || params.current_regime;
+  const snrPct = `${(Number(params.snr_rate || 0.04) * 100).toFixed(1)}%`;
+  const vatLabel = params.vat_mode === "added" ? "сверху (+16%)" : "в том числе (16/116)";
+  const unknownLabel = params.include_unknown_b2b_in_deductions ? "условно включены" : "исключены (консервативно)";
+  const overridesCount = report.summary.manual_overrides_count || 0;
+
+  el["print-generated-at"].textContent = new Date().toLocaleString("ru-RU");
+  el["print-meta-source"].textContent = state.sourceName || "—";
+  el["print-meta-bank"].textContent = BANK_LABELS[report.detected_bank] || report.detected_bank || "—";
+  el["print-meta-period"].textContent = `${start} — ${end}`;
+  el["print-meta-holder"].textContent = buildHolderLabel(report);
+  el["print-meta-params"].textContent =
+    `${entityLabel} · Текущий режим: ${regimeLabel} · Ставка СНР: ${snrPct} · НДС: ${vatLabel} · Неподтв. B2B: ${unknownLabel} · Ручных правок: ${overridesCount}`;
 }
 
 function renderWarnings(report) {
@@ -385,8 +471,8 @@ function renderVatSvgChart(vat) {
   const innerH = height - pad.top - pad.bottom;
 
   const threshold = Number(vat.threshold_kzt || 43250000);
-  const maxCum = Math.max(...points.map((p) => Number(p.cumulative_turnover_kzt || 0)), threshold * 1.08);
-  const yMax = maxCum > 0 ? maxCum : threshold;
+  const maxCum = Math.max(...points.map((p) => Number(p.cumulative_turnover_kzt || 0)), threshold);
+  const yMax = (maxCum > 0 ? maxCum : threshold) * 1.15;
 
   const xFor = (idx) => {
     if (points.length === 1) return pad.left + innerW / 2;
@@ -429,7 +515,7 @@ function renderVatSvgChart(vat) {
       <path d="${areaPath}" fill="rgba(15, 76, 129, 0.12)"></path>
       <path d="${linePath}" fill="none" stroke="#0f4c81" stroke-width="2.5"></path>
       <line x1="${pad.left}" y1="${thresholdY.toFixed(1)}" x2="${width - pad.right}" y2="${thresholdY.toFixed(1)}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>
-      <text x="${width - pad.right}" y="${Math.max(12, thresholdY - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">Порог НДС 43,25 млн ₸</text>
+      <text x="${pad.left + 6}" y="${Math.max(12, thresholdY - 6).toFixed(1)}" text-anchor="start" font-size="10.5" font-weight="700" fill="#dc2626">Порог НДС 43,25 млн ₸</text>
       ${dotsAndLabels}
     </svg>
   `;
@@ -523,14 +609,18 @@ function renderRisks(risks) {
 }
 
 function renderSimulator(regimes) {
+  const currentRegime = state.report?.params?.current_regime;
   el["regime-cards"].innerHTML = (regimes || [])
     .map((sim) => {
       const cardCls = `regime-card ${sim.is_recommended ? "recommended" : ""} ${!sim.is_available ? "unavailable" : ""}`;
-      const badge = sim.is_recommended
+      const statusBadge = sim.is_recommended
         ? `<span class="badge badge-ok">Оптимальный</span>`
         : !sim.is_available
         ? `<span class="badge badge-critical">Недоступен</span>`
         : `<span class="badge badge-neutral">+${formatKzt(sim.delta_vs_best_kzt)}</span>`;
+      const currentBadge = sim.regime_code === currentRegime
+        ? `<span class="badge badge-info">Текущий</span>`
+        : "";
 
       const ipRef = sim.ip_self_social_reference_kzt > 0
         ? `<div><dt>Взносы ИП за себя (справ.):</dt><dd>${formatKzt(sim.ip_self_social_reference_kzt)}</dd></div>`
@@ -540,7 +630,10 @@ function renderSimulator(regimes) {
         <article class="${cardCls}">
           <div class="regime-card-head">
             <h3>${escapeHtml(sim.regime_name)}</h3>
-            ${badge}
+            <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+              ${currentBadge}
+              ${statusBadge}
+            </div>
           </div>
           <div class="regime-total tabular-nums">${formatKzt(sim.total_tax_kzt)}</div>
           <div class="regime-note">${escapeHtml(sim.availability_note)}</div>
@@ -573,7 +666,8 @@ function renderSimulatorSvg(regimes) {
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
 
-  const maxTax = Math.max(...regimes.map((r) => Number(r.total_tax_kzt || 0)), 1);
+  const rawMaxTax = Math.max(...regimes.map((r) => Number(r.total_tax_kzt || 0)), 1);
+  const maxTax = rawMaxTax * 1.15;
   const barW = 58;
   const step = innerW / regimes.length;
 
@@ -596,7 +690,7 @@ function renderSimulatorSvg(regimes) {
 
     const baseFill = r.is_recommended ? "#059669" : r.is_available ? "#0f4c81" : "#94a3b8";
     const vatFill = r.is_recommended ? "#34d399" : "#d97706";
-    const labelText = `${(total / 1_000_000 >= 1 ? (total / 1_000_000).toFixed(2) + "M" : Math.round(total / 1000) + "k")}`;
+    const labelText = formatShortKzt(total);
 
     return `
       <g>
@@ -614,7 +708,7 @@ function renderSimulatorSvg(regimes) {
   el["regime-svg-container"].innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Столбчатая диаграмма сравнения налоговой нагрузки режимов">
       <line x1="${pad.left}" y1="${pad.top + innerH}" x2="${width - pad.right}" y2="${pad.top + innerH}" stroke="#cbd5e1" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${pad.top + 8}" text-anchor="end" font-size="10" fill="#64748b">${(maxTax / 1_000_000).toFixed(1)}M</text>
+      <text x="${pad.left - 8}" y="${pad.top + 8}" text-anchor="end" font-size="10" fill="#64748b">${formatShortKzt(maxTax)}</text>
       <text x="${pad.left - 8}" y="${pad.top + innerH}" text-anchor="end" font-size="10" fill="#64748b">0</text>
       ${bars}
     </svg>
@@ -658,14 +752,21 @@ function renderTransactionsTable(transactions) {
   el["btn-clear-alert-filter"].classList.toggle("hidden", !state.alertFilterIds);
 
   const filtered = getFilteredTransactions(transactions);
-  el["tx-visible-count"].textContent = `Показано ${filtered.length} из ${(transactions || []).length}`;
+  const totalTx = (transactions || []).length;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   if (state.page > totalPages) state.page = totalPages;
 
+  const startIdx = state.showAllRows ? 0 : (state.page - 1) * PAGE_SIZE;
   const slice = state.showAllRows
     ? filtered
-    : filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+    : filtered.slice(startIdx, state.page * PAGE_SIZE);
+
+  if (filtered.length > slice.length) {
+    el["tx-visible-count"].textContent = `Показано ${startIdx + 1}–${startIdx + slice.length} из ${filtered.length} (всего ${totalTx})`;
+  } else {
+    el["tx-visible-count"].textContent = `Показано ${filtered.length} из ${totalTx}`;
+  }
 
   if (!slice.length) {
     el["tx-tbody"].innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 20px; color: #64748b;">Нет операций, подходящих под выбранные фильтры.</td></tr>`;
@@ -700,7 +801,7 @@ function renderTransactionsTable(transactions) {
             </td>
             <td>
               <div>${escapeHtml(tx.purpose || "—")}</div>
-              <span class="tx-reason">${escapeHtml(tx.reason)}</span>
+              <span class="tx-reason">${escapeHtml(formatTxReason(tx.reason))}</span>
             </td>
             <td class="num-col tabular-nums ${amountCls}"><strong>${amountSign}${formatKzt(tx.amount, true)}</strong></td>
             <td>
@@ -732,6 +833,55 @@ function renderTransactionsTable(transactions) {
     el["btn-next-page"].disabled = state.showAllRows || state.page >= totalPages;
     el["btn-toggle-all"].textContent = state.showAllRows ? "Постранично (по 50)" : `Показать все (${filtered.length})`;
   }
+}
+
+function renderPrintTransactions(transactions) {
+  const all = transactions || [];
+  const priorityRiskCategories = new Set(["b2b_expense_snr", "b2b_expense_unknown", "personal_expense"]);
+  const p2pCount = all.filter((tx) => tx.category === "mobile_p2p_income").length;
+  const includeP2pRows = p2pCount > 0 && p2pCount <= 10;
+
+  const selected = all.filter(
+    (tx) =>
+      priorityRiskCategories.has(tx.category) ||
+      tx.is_manual_override ||
+      (includeP2pRows && tx.category === "mobile_p2p_income")
+  );
+
+  const summaryParts = [`В реестре: ${selected.length} опер.`];
+  if (!includeP2pRows && p2pCount > 0) {
+    summaryParts.push(`P2P-переводы (${p2pCount} шт.) сведены помесячно в таблице Приказа № 718`);
+  }
+  el["print-tx-summary"].textContent = summaryParts.join(" · ");
+
+  if (!selected.length) {
+    el["print-tx-body"].innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:10px;">Рискованных (ст. 286, личные траты) и изменённых вручную операций не обнаружено.</td></tr>`;
+    return;
+  }
+
+  el["print-tx-body"].innerHTML = selected
+    .map((tx) => {
+      const amountSign = tx.direction === "income" ? "+" : "−";
+      const catLabel = CATEGORY_LABEL_MAP[tx.category] || tx.category;
+      const regLabel = REGIME_LABEL_MAP[tx.counterparty_regime] || tx.counterparty_regime;
+      const manualMark = tx.is_manual_override ? " · уточнено вручную" : "";
+      return `
+        <tr>
+          <td class="tabular-nums" style="white-space:nowrap">${formatDateRu(tx.date)}</td>
+          <td>
+            <strong>${escapeHtml(tx.counterparty_name || "Без наименования")}</strong>
+            ${tx.counterparty_bin_iin ? `<div class="tx-bin tabular-nums">БИН/ИИН: ${escapeHtml(tx.counterparty_bin_iin)}</div>` : ""}
+          </td>
+          <td>
+            <div>${escapeHtml(tx.purpose || "—")}</div>
+            <div class="tx-reason">${escapeHtml(formatTxReason(tx.reason))}</div>
+          </td>
+          <td class="num-col tabular-nums"><strong>${amountSign}${formatKzt(tx.amount, true)}</strong></td>
+          <td>${escapeHtml(catLabel)}<div class="tx-bin">${escapeHtml(regLabel)}${manualMark}</div></td>
+        </tr>
+      `;
+    })
+    .join("");
 }
 
 function renderCalendar(events) {
@@ -803,8 +953,22 @@ function bindEvents() {
   });
   el["param-snr-rate"].addEventListener("input", () => {
     el["param-snr-rate-label"].textContent = `${(Number(el["param-snr-rate"].value) * 100).toFixed(1)}%`;
+    clearTimeout(snrRateDebounceTimer);
+    snrRateDebounceTimer = setTimeout(() => {
+      recalculateSession();
+    }, 250);
   });
-  el["param-snr-rate"].addEventListener("change", () => recalculateSession());
+  el["param-snr-rate"].addEventListener("change", () => {
+    clearTimeout(snrRateDebounceTimer);
+    recalculateSession();
+  });
+
+  // Печать / сохранение отчёта для бухгалтера в PDF
+  el["btn-print-report"].addEventListener("click", () => {
+    if (!state.report) return;
+    renderPrintHeader(state.report);
+    window.print();
+  });
 
   // Сброс всех ручных правок
   el["btn-reset-overrides"].addEventListener("click", () => {

@@ -184,6 +184,8 @@ body {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 18px 20px;
+  min-width: 0;
+  scroll-margin-top: 96px;
 }
 
 .section-head {
@@ -280,6 +282,17 @@ body {
   background: transparent;
 }
 
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
 .link-btn {
   background: none;
   border: none;
@@ -352,6 +365,14 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-status-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .demo-panel-header h2 {
@@ -527,6 +548,12 @@ body {
 }
 
 /* Основной двухколоночный блок */
+.kpi-grid > *,
+.two-col-grid > *,
+.simulator-layout > * {
+  min-width: 0;
+}
+
 .two-col-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -550,6 +577,7 @@ body {
 }
 
 .progress-wrap {
+  margin-top: 22px;
   margin-bottom: 12px;
 }
 
@@ -709,6 +737,7 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .mini-dl dt {
@@ -718,12 +747,14 @@ body {
 .mini-dl dd {
   margin: 0;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .mobile-stats-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
+  min-width: 0;
 }
 
 .mobile-stats-head {
@@ -732,6 +763,12 @@ body {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-stats-body {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .mobile-stats-head h3 {
@@ -749,6 +786,7 @@ body {
   padding: 6px 8px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+  white-space: nowrap;
 }
 
 .mini-table th {
@@ -816,6 +854,40 @@ body {
   padding-left: 16px;
   font-size: 11.5px;
   color: var(--text-muted);
+}
+
+.chart-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.swatch-income {
+  background: var(--primary);
+}
+
+.swatch-vat {
+  background: var(--warning);
+}
+
+.swatch-best {
+  background: var(--ok);
 }
 
 /* Таблица операций */
@@ -904,6 +976,11 @@ body {
   white-space: nowrap;
 }
 
+.reset-col {
+  min-width: 58px;
+  text-align: center !important;
+}
+
 .tx-select {
   padding: 4px 6px;
   border-radius: 6px;
@@ -955,6 +1032,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .cal-item.urgent {
@@ -971,6 +1049,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .cal-date {
@@ -1006,6 +1085,12 @@ body {
   margin-bottom: 0 !important;
 }
 
+/* Печатные блоки на экране скрыты */
+.print-header,
+.print-tx-section {
+  display: none;
+}
+
 /* Адаптивность */
 @media (max-width: 1120px) {
   .intake-grid,
@@ -1020,6 +1105,18 @@ body {
 }
 
 @media (max-width: 760px) {
+  .topbar {
+    position: static;
+  }
+
+  .container {
+    padding: 0 12px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
   .demo-buttons,
   .kpi-grid,
   .regime-cards,
@@ -1029,6 +1126,16 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .search-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .badge {
+    white-space: normal;
+    line-height: 1.3;
+  }
+
   .session-meta {
     text-align: left;
   }
@@ -1036,5 +1143,238 @@ body {
   .session-meta-main,
   .session-meta-sub {
     justify-content: flex-start;
+  }
+}
+
+/* Печатный PDF-отчёт для бухгалтера */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 11.5px;
+    line-height: 1.4;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .container {
+    max-width: none;
+    padding: 0;
+  }
+
+  .main-content {
+    padding: 0;
+    gap: 10px;
+  }
+
+  .dashboard {
+    gap: 10px;
+  }
+
+  /* Скрываем экранную шапку, загрузку, фильтры и служебные кнопки */
+  .topbar,
+  .intake-card,
+  #empty-state,
+  #error-banner,
+  .controls-card,
+  .table-card,
+  .table-toolbar,
+  .pagination-bar,
+  .btn,
+  .js-filter-alert {
+    display: none !important;
+  }
+
+  /* Показываем печатную шапку и компактный реестр рисковых операций */
+  .print-header {
+    display: block !important;
+    border: 1px solid var(--border-strong);
+    border-top: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .print-header h1 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--primary);
+  }
+
+  .print-subtitle {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .print-date-box {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .print-date-box strong {
+    display: block;
+    color: var(--text);
+    font-size: 11.5px;
+  }
+
+  .print-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 16px;
+    font-size: 11.5px;
+  }
+
+  .print-meta-grid span,
+  .print-params-line span {
+    color: var(--text-muted);
+  }
+
+  .print-params-line {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px;
+  }
+
+  .print-tx-section {
+    display: block !important;
+  }
+
+  .print-tx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+
+  .print-tx-table th,
+  .print-tx-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .print-tx-table th {
+    background: var(--surface-alt);
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid var(--border-strong);
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+
+  .section-head {
+    margin-bottom: 8px;
+  }
+
+  .section-head h2 {
+    font-size: 14px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .kpi-card {
+    padding: 8px 10px;
+  }
+
+  .kpi-value {
+    font-size: 15px;
+  }
+
+  .two-col-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .vat-metrics {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .risk-subgrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cal-item {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .simulator-layout {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .regime-cards {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .regime-total {
+    font-size: 16px;
+  }
+
+  .svg-container svg {
+    max-height: 200px;
+  }
+
+  .calendar-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .footer {
+    border-top: 1px solid var(--border-strong);
+    padding: 8px 0 0;
+    font-size: 10.5px;
+    background: #ffffff;
+  }
+
+  .print-header,
+  .kpi-grid,
+  .kpi-card,
+  .vat-card,
+  .risks-card,
+  .alert-item,
+  .risk-box,
+  .mobile-stats-wrap,
+  .simulator-card,
+  .regime-card,
+  .chart-box,
+  .cal-item,
+  .footer,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

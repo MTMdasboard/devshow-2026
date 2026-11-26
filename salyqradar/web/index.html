@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>НалогРадар 2026 (SalyqRadar) — экспресс-аудит выписок под НК РК 2026</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff'%3ENR%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -31,6 +32,9 @@
           <button id="btn-reset-overrides" type="button" class="btn btn-ghost btn-sm hidden">
             Сбросить ручные правки (<span id="overrides-count-badge">0</span>)
           </button>
+          <button id="btn-print-report" type="button" class="btn btn-primary btn-sm">
+            Сформировать отчёт (PDF)
+          </button>
         </div>
       </div>
     </div>
@@ -44,7 +48,7 @@
           <div class="drop-zone-icon" aria-hidden="true">⬆</div>
           <div class="drop-zone-text">
             <strong>Загрузите банковскую выписку</strong>
-            <span>Перетащите файл сюда или <button id="btn-pick-file" type="button" class="link-btn">выберите на диске</button></span>
+            <span>Перетащите файл сюда или <span id="btn-pick-file" class="link-btn">выберите на диске</span></span>
             <small>Форматы: <code>.csv</code>, <code>.xlsx</code> (Kaspi / Halyk), <code>.txt</code> (1CClientBankExchange) · до 10 МБ</small>
           </div>
         </div>
@@ -52,7 +56,10 @@
         <div class="demo-panel">
           <div class="demo-panel-header">
             <h2>Готовые демо-выписки (1 клик)</h2>
-            <span id="server-status-pill" class="status-dot-text">Проверка сервера…</span>
+            <div class="demo-status-group">
+              <span id="intake-loading-indicator" class="recalc-indicator"></span>
+              <span id="server-status-pill" class="status-dot-text">Проверка сервера…</span>
+            </div>
           </div>
           <div id="demo-buttons" class="demo-buttons">
             <div class="demo-loading">Загрузка списка демо-кейсов…</div>
@@ -74,6 +81,28 @@
     </section>
 
     <div id="dashboard" class="dashboard hidden">
+      <section id="print-header" class="print-header" aria-label="Заголовок печатного отчёта">
+        <div class="print-header-top">
+          <div>
+            <h1>НалогРадар 2026 (SalyqRadar) — Управленческий отчёт для бухгалтера</h1>
+            <p class="print-subtitle">Экспресс-аудит банковской выписки по нормам НК РК 2026 и Приказа МФ РК № 718</p>
+          </div>
+          <div class="print-date-box">
+            <span>Сформировано</span>
+            <strong id="print-generated-at">—</strong>
+          </div>
+        </div>
+        <div class="print-meta-grid">
+          <div><span>Источник:</span> <strong id="print-meta-source">—</strong></div>
+          <div><span>Банк / формат:</span> <strong id="print-meta-bank">—</strong></div>
+          <div><span>Период:</span> <strong id="print-meta-period">—</strong></div>
+          <div><span>Владелец счёта:</span> <strong id="print-meta-holder">—</strong></div>
+        </div>
+        <div class="print-params-line">
+          <span>Параметры расчёта:</span> <strong id="print-meta-params">—</strong>
+        </div>
+      </section>
+
       <section class="card controls-card" aria-label="Параметры налогового расчёта">
         <div class="section-head">
           <h2>Параметры расчёта 2026</h2>
@@ -105,7 +134,7 @@
           <label class="field">
             <span>Модель НДС 16%</span>
             <select id="param-vat-mode">
-              <option value="included">В том числе (16/116 из выручки)</option>
+              <option value="included">В том числе (16/116)</option>
               <option value="added">Сверху (+16% к выручке)</option>
             </select>
           </label>
@@ -231,6 +260,11 @@
           <div class="chart-box simulator-chart-box">
             <div class="chart-title">Сравнение итоговой налоговой нагрузки (₸)</div>
             <div id="regime-svg-container" class="svg-container"></div>
+            <div class="chart-legend" aria-label="Условные обозначения диаграммы">
+              <span class="legend-item"><i class="legend-swatch swatch-income"></i>КПН / ИПН / СНР</span>
+              <span class="legend-item"><i class="legend-swatch swatch-vat"></i>НДС 16% к уплате</span>
+              <span class="legend-item"><i class="legend-swatch swatch-best"></i>Оптимальный режим</span>
+            </div>
           </div>
         </div>
       </section>
@@ -269,7 +303,7 @@
                 <th class="num-col">Сумма</th>
                 <th>Категория операции</th>
                 <th>Режим контрагента</th>
-                <th aria-label="Сброс"></th>
+                <th class="reset-col" aria-label="Сброс">Сброс</th>
               </tr>
             </thead>
             <tbody id="tx-tbody"></tbody>
@@ -284,6 +318,25 @@
             <button id="btn-toggle-all" type="button" class="btn btn-ghost btn-sm">Показать все</button>
           </div>
         </div>
+      </section>
+
+      <section id="print-tx-section" class="card print-tx-section" aria-label="Печатный реестр рискованных и уточнённых операций">
+        <div class="section-head">
+          <h2>Реестр рискованных и уточнённых вручную операций</h2>
+          <span id="print-tx-summary" class="muted-label tabular-nums">—</span>
+        </div>
+        <table class="print-tx-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Контрагент / БИН</th>
+              <th>Назначение и причина</th>
+              <th class="num-col">Сумма</th>
+              <th>Категория / Режим</th>
+            </tr>
+          </thead>
+          <tbody id="print-tx-body"></tbody>
+        </table>
       </section>
 
       <section class="card calendar-card" aria-label="Налоговый календарь РК 2026">
