@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>НалогРадар 2026 (SalyqRadar) — Презентация Tech Orda DevShow 2026</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff'%3ENR%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #0f4c81;
+      --primary-dark: #0b3a63;
+      --primary-deep: #082947;
+      --primary-soft: #eff6ff;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --slide-scale: 1;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      line-height: 1.4;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Экранный режим просмотра слайд-дека */
+    @media screen {
+      body {
+        background: #0f172a;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      body.mode-overview {
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding: 76px 24px 40px;
+        gap: 24px;
+      }
+
+      body.mode-overview .deck-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        width: auto;
+        height: auto;
+      }
+
+      body.mode-overview .slide {
+        display: flex !important;
+        position: relative;
+        transform: none !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        border-radius: 6px;
+      }
+
+      body.mode-single .deck-stage {
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--slide-scale));
+        transform-origin: center center;
+        position: relative;
+      }
+
+      body.mode-single .slide {
+        display: none;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      }
+
+      body.mode-single .slide.is-active {
+        display: flex;
+      }
+
+      /* Чистый режим для снятия точных скриншотов ?slide=N&clean=1 */
+      body.clean-mode {
+        background: transparent;
+        display: block;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+      }
+
+      body.clean-mode .deck-controls {
+        display: none !important;
+      }
+
+      body.clean-mode .deck-stage {
+        width: 1280px;
+        height: 720px;
+        transform: none !important;
+      }
+
+      body.clean-mode .slide {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+    }
+
+    /* Панель управления на экране */
+    .deck-controls {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .deck-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+
+    .deck-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .deck-btn-primary {
+      background: var(--primary);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .deck-btn-primary:hover {
+      background: #145fa0;
+    }
+
+    .deck-counter {
+      padding: 0 8px;
+      font-weight: 600;
+      color: #cbd5e1;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .deck-hint {
+      color: #94a3b8;
+      font-size: 11.5px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* Печатный режим (экспорт в 10-страничный PDF 16:9) */
+    @media print {
+      html,
+      body {
+        width: 1280px;
+        background: #ffffff;
+        margin: 0;
+        padding: 0;
+      }
+
+      .deck-controls {
+        display: none !important;
+      }
+
+      .deck-stage {
+        display: block !important;
+        width: 1280px !important;
+        transform: none !important;
+      }
+
+      .slide {
+        display: flex !important;
+        width: 1280px !important;
+        height: 719.6px !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+    }
+
+    /* Базовый каркас каждого слайда 1280x720 (16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .slide-dark {
+      background: linear-gradient(135deg, #07223b 0%, #0f4c81 55%, #155e9c 100%);
+      color: #ffffff;
+    }
+
+    .slide-bg-radar {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide-topbar {
+      height: 52px;
+      padding: 0 36px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark-lg {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .topbar-brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .topbar-sep {
+      color: var(--border-strong);
+      font-size: 14px;
+    }
+
+    .topbar-section {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slide-num-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      padding: 20px 36px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .slide-subtitle {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .slide-footer {
+      height: 32px;
+      padding: 0 36px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .slide-dark .slide-footer {
+      background: rgba(7, 34, 59, 0.45);
+      border-top-color: rgba(255, 255, 255, 0.14);
+      color: rgba(226, 232, 240, 0.85);
+    }
+
+    /* Бейджи */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-info {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .badge-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid #a7f3d0;
+    }
+
+    .badge-warn {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid #fde68a;
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .badge-glass {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .badge-glass-ok {
+      background: rgba(5, 150, 105, 0.25);
+      color: #d1fae5;
+      border: 1px solid rgba(167, 243, 208, 0.4);
+    }
+
+    /* Карточки */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+    }
+
+    .card-soft {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .card-accent-danger {
+      border-left: 4px solid var(--danger);
+    }
+
+    .card-accent-warn {
+      border-left: 4px solid var(--warning);
+    }
+
+    .card-accent-primary {
+      border-left: 4px solid var(--primary);
+    }
+
+    .card-accent-ok {
+      border-left: 4px solid var(--ok);
+    }
+
+    /* Слайды 1 и 10 (тёмная палитра) */
+    .hero-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 38px 54px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hero-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.32fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hero-en {
+      font-size: 20px;
+      font-weight: 600;
+      color: #93c5fd;
+      margin-top: 4px;
+    }
+
+    .hero-slogan {
+      margin: 0 0 14px;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #e0f2fe;
+    }
+
+    .hero-desc {
+      margin: 0 0 22px;
+      font-size: 15.5px;
+      line-height: 1.5;
+      color: rgba(241, 245, 249, 0.9);
+      max-width: 640px;
+    }
+
+    .hero-chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-chip {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .hero-metric-card {
+      background: rgba(255, 255, 255, 0.98);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 26px 26px 22px;
+      box-shadow: 0 24px 50px rgba(4, 19, 36, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .hero-kpi-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .hero-kpi-big {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .hero-kpi-sub {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-kpi-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .hero-kpi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+    }
+
+    .hero-kpi-row strong {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .hero-kpi-row span {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Утилиты сеток */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .flex-1 {
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Типографика внутри карточек */
+    .card-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .big-stat {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 4px 0 8px;
+    }
+
+    .stat-danger { color: var(--danger); }
+    .stat-warn { color: var(--warning); }
+    .stat-ok { color: var(--ok); }
+    .stat-primary { color: var(--primary); }
+
+    .card-text {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .bullet-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .bullet-list li + li {
+      margin-top: 4px;
+    }
+
+    .callout-bar {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 13.5px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Рамка для скриншотов интерфейса */
+    .shot-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .shot-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 7px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 7px;
+      flex-shrink: 0;
+    }
+
+    .shot-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .shot-dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      display: block;
+    }
+
+    .shot-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shot-img-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .shot-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .shot-caption {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+
+    /* Слайд 3: аудитория и сравнение */
+    .s3-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .comp-card {
+      padding: 13px 16px;
+    }
+
+    .comp-card-highlight {
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+      border: 2px solid var(--primary);
+    }
+
+    /* Слайд 4: 4 модуля + главный дашборд */
+    .s4-grid {
+      display: grid;
+      grid-template-columns: 0.86fr 1.18fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .module-item {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      padding: 11px 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+    }
+
+    .module-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .module-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .module-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    .fact-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .fact-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .fact-pill small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .fact-pill strong {
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    /* Слайд 5: 3 мини-карточки + 2 скриншота */
+    .s5-top {
+      display: grid;
+      grid-template-columns: 1.15fr 0.92fr 0.93fr;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .s5-top .card {
+      padding: 11px 14px;
+    }
+
+    .s5-shots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Слайд 6: архитектура + превью отчёта */
+    .s6-grid {
+      display: grid;
+      grid-template-columns: 1.24fr 0.86fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .arch-step {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 10px;
+      text-align: center;
+      position: relative;
+    }
+
+    .arch-step-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 5px;
+    }
+
+    .arch-step strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .arch-step span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .security-banner {
+      background: var(--ok-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    /* Слайд 7: симулятор + 2 скриншота */
+    .s7-grid {
+      display: grid;
+      grid-template-columns: 0.86fr 1.24fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .regime-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 12.5px;
+    }
+
+    .regime-row-best {
+      background: var(--ok-soft);
+      border-color: #6ee7b7;
+    }
+
+    .s7-visuals {
+      display: grid;
+      grid-template-columns: 1fr 196px;
+      gap: 12px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .phone-frame {
+      background: #0f172a;
+      border-radius: 18px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .phone-notch {
+      text-align: center;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 0 6px;
+      flex-shrink: 0;
+    }
+
+    .phone-screen {
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-screen img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Слайд 8: импакт + тарифы */
+    .s8-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 0.88fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .impact-row {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+    }
+
+    .impact-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      background: var(--primary-soft);
+      border-radius: 8px;
+      padding: 7px 6px;
+      line-height: 1.15;
+    }
+
+    .impact-val-ok {
+      color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .price-card {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .price-card-featured {
+      border: 2px solid var(--primary);
+      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 42%);
+    }
+
+    .price-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    /* Слайд 9: дорожная карта и бюджет */
+    .s9-roadmap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .s9-budgets {
+      display: grid;
+      grid-template-columns: 0.92fr 1.18fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .budget-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .budget-table td {
+      padding: 5.5px 4px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .budget-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .budget-table tr.budget-total td {
+      border-bottom: none;
+      border-top: 2px solid var(--border-strong);
+      padding-top: 7px;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--primary);
+    }
+
+    /* Слайд 10: команда и демо */
+    .s10-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .s10-card {
+      background: rgba(255, 255, 255, 0.97);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 32px rgba(4, 19, 36, 0.3);
+    }
+
+    .s10-bottom {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 18px;
+    }
+
+    .s10-glass-box {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 15px 18px;
+      color: #f8fafc;
+    }
+
+    .demo-steps-inline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .demo-step-pill {
+      background: rgba(7, 34, 59, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    .demo-step-pill strong {
+      display: block;
+      color: #93c5fd;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    code.inline-code {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body class="mode-single">
+  <nav class="deck-controls" aria-label="Управление презентацией">
+    <button id="btn-prev" class="deck-btn" type="button" title="Предыдущий слайд (←)">← Назад</button>
+    <span id="deck-counter" class="deck-counter tabular-nums">1 / 10</span>
+    <button id="btn-next" class="deck-btn" type="button" title="Следующий слайд (→)">Вперёд →</button>
+    <button id="btn-overview" class="deck-btn" type="button" title="Переключить режим сетки">Все слайды</button>
+    <button id="btn-print" class="deck-btn deck-btn-primary" type="button" title="Сохранить как 10-страничный PDF">Экспорт в PDF</button>
+    <span class="deck-hint">← → навигация · 16:9</span>
+  </nav>
+
+  <main id="deck-stage" class="deck-stage">
+    <!-- СЛАЙД 1: ТИТУЛЬНЫЙ -->
+    <section class="slide slide-dark is-active" data-slide="1">
+      <svg class="slide-bg-radar" viewBox="0 0 1280 720" fill="none" aria-hidden="true">
+        <circle cx="1040" cy="360" r="140" stroke="rgba(255,255,255,0.07)" stroke-width="1.5"/>
+        <circle cx="1040" cy="360" r="240" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+        <circle cx="1040" cy="360" r="350" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+        <circle cx="1040" cy="360" r="470" stroke="rgba(255,255,255,0.04)" stroke-width="1.5"/>
+        <line x1="1040" y1="0" x2="1040" y2="720" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        <line x1="520" y1="360" x2="1280" y2="360" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+      </svg>
+
+      <div class="hero-wrap">
+        <div class="hero-top">
+          <div class="hero-badges">
+            <span class="badge badge-glass">Трек: Digital Impact</span>
+            <span class="badge badge-glass">Tech Orda DevShow 2026</span>
+            <span class="badge badge-glass-ok">Открытый код · MIT</span>
+          </div>
+          <span class="badge badge-glass tabular-nums">Слайд 01 / 10</span>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <div class="hero-brand-row">
+              <div class="brand-mark brand-mark-lg">NR</div>
+              <div>
+                <h1 class="hero-title">НалогРадар 2026</h1>
+                <div class="hero-en">SalyqRadar · Казахстан</div>
+              </div>
+            </div>
+
+            <p class="hero-slogan">
+              Рентген банковской выписки бизнеса под новый Налоговый кодекс РК за 10 секунд
+            </p>
+            <p class="hero-desc">
+              Локальный сервис экспресс-аудита банковских выписок для ИП, ТОО и аутсорсинговых бухгалтеров:
+              контроль порога НДС 2026, выявление рисков ст. 286 НК РК и Приказа № 718, математический симулятор СНР vs ОУР.
+            </p>
+
+            <div class="hero-chips">
+              <div class="hero-chip">Форматы: .csv · .xlsx · 1C (.txt)</div>
+              <div class="hero-chip">100% локально · без внешних LLM</div>
+              <div class="hero-chip">Python 3 stdlib · готовый PDF-отчёт</div>
+            </div>
+          </div>
+
+          <div class="hero-metric-card">
+            <div class="hero-kpi-eyebrow">Ключевой эффект продукта</div>
+            <div class="hero-kpi-big tabular-nums">&lt; 10 секунд</div>
+            <div class="hero-kpi-sub">вместо 2–4 часов ручного разбора выписки в Excel</div>
+
+            <div class="hero-kpi-list">
+              <div class="hero-kpi-row">
+                <span>Порог НДС 2026 (10 000 МРП)</span>
+                <strong class="tabular-nums">43 250 000 ₸</strong>
+              </div>
+              <div class="hero-kpi-row">
+                <span>Риски вычетов и P2P-переводов</span>
+                <strong>ст. 286 + № 718</strong>
+              </div>
+              <div class="hero-kpi-row">
+                <span>Подтверждённый факт MVP</span>
+                <strong class="tabular-nums" style="color: var(--ok);">2–23 мс · 34 теста OK</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div></div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Трек Digital Impact · Tech Orda DevShow 2026</span>
+        <span class="tabular-nums">Питч: 0:00–0:20 · Астана, финал 11 декабря 2026</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 2: ПРОБЛЕМА 2026 -->
+    <section class="slide" data-slide="2">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Проблема 2026 года</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-info">НК РК 2026 · МРП = 4 325 ₸</span>
+          <span class="slide-num-pill tabular-nums">02 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Почему малый бизнес РК теряет деньги и получает штрафы в 2026 году</h2>
+            <p class="slide-subtitle">Четыре жёстких изменения нового Налогового кодекса РК и Приказа МФ РК № 718 в ежедневной выписке</p>
+          </div>
+        </div>
+
+        <div class="grid-2x2">
+          <article class="card card-accent-danger">
+            <div class="card-head-row">
+              <h3 class="card-title">1. Порог НДС снижен вдвое</h3>
+              <span class="badge badge-danger">НДС 16%</span>
+            </div>
+            <div class="big-stat stat-danger tabular-nums">43 250 000 ₸ <small style="font-size: 14px; font-weight: 700; color: var(--text-muted);">(10 000 МРП)</small></div>
+            <p class="card-text">
+              Обязательная постановка на ОУР при превышении порога. Заявление нужно подать за <strong>5 рабочих дней</strong>, ставка НДС повышена до <strong>16%</strong>.
+            </p>
+          </article>
+
+          <article class="card card-accent-danger">
+            <div class="card-head-row">
+              <h3 class="card-title">2. Запрет B2B-вычетов с СНР (ст. 286)</h3>
+              <span class="badge badge-danger">Прямая потеря КПН/ИПН</span>
+            </div>
+            <div class="big-stat stat-danger tabular-nums">+20% <small style="font-size: 14px; font-weight: 700; color: var(--text-muted);">к цене закупки для ТОО</small></div>
+            <p class="card-text">
+              Покупки у поставщиков на СНР больше не уменьшают налог на прибыль: удорожание на <strong>20% КПН</strong> для ТОО и на <strong>10%–15% ИПН</strong> для ИП на ОУР.
+            </p>
+          </article>
+
+          <article class="card card-accent-warn">
+            <div class="card-head-row">
+              <h3 class="card-title">3. Контроль мобильных переводов</h3>
+              <span class="badge badge-warn">Приказ МФ РК № 718 от 23.10.2026</span>
+            </div>
+            <div class="big-stat stat-warn tabular-nums">100+ лиц · &gt; 1 557 000 ₸</div>
+            <p class="card-text">
+              При поступлении <strong>3 месяца подряд</strong> от 100+ разных отправителей и сумме свыше <strong>360 МРП (1 557 000 ₸)</strong> банки передают сведения в КГД.
+            </p>
+          </article>
+
+          <article class="card card-accent-primary">
+            <div class="card-head-row">
+              <h3 class="card-title">4. Сложный выбор режима: СНР vs ОУР</h3>
+              <span class="badge badge-info">СНР 4% (вилка 2%–6%)</span>
+            </div>
+            <div class="big-stat stat-primary tabular-nums">СНР 2%–6% vs ОУР</div>
+            <p class="card-text">
+              При базовой ставке СНР <strong>4%</strong> (коридор маслихата <strong>2%–6%</strong>) и отказе B2B-клиентов от поставщиков без вычетов бизнес не знает заранее, когда ОУР выгоднее.
+            </p>
+          </article>
+        </div>
+
+        <div class="callout-bar">
+          <span class="badge badge-danger">Главная боль</span>
+          <span>Предприниматель узнаёт о пробитии порога НДС, потере вычетов по ст. 286 или критерии Приказа № 718 постфактум — в конце квартала, когда исправить первичку уже поздно.</span>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Проблема рынка РК</span>
+        <span class="tabular-nums">Тайминг: 0:20–0:55 · Слайд 02 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 3: ЦЕЛЕВАЯ АУДИТОРИЯ И РАЗРЫВ -->
+    <section class="slide" data-slide="3">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Целевая аудитория и пробел на рынке</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-info">B2B + B2B2B</span>
+          <span class="slide-num-pill tabular-nums">03 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Кто наш пользователь и где разрыв на рынке</h2>
+            <p class="slide-subtitle">Между ручным калькулятором и полноценной бухгалтерией 1С нет инструмента быстрого «рентгена» сырой выписки</p>
+          </div>
+        </div>
+
+        <div class="s3-grid">
+          <div class="col-stack">
+            <article class="card card-accent-primary flex-1" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div class="card-head-row">
+                  <h3 class="card-title">Сегмент 1. ИП и небольшие ТОО</h3>
+                  <span class="badge badge-info">Прямой B2B</span>
+                </div>
+                <div class="big-stat stat-primary tabular-nums" style="font-size: 24px;">15–300 млн ₸/год</div>
+                <ul class="bullet-list">
+                  <li>Принимают оплаты через <strong>Kaspi Business</strong> и <strong>Halyk Onlinebank</strong>, работают с B2B-поставщиками.</li>
+                  <li>Не имеют штатного финансового директора и ежедневно рискуют пропустить порог НДС или вычет по ст. 286.</li>
+                  <li>Нужен понятный светофор рисков и прогноз в тенге без бухгалтерской рутины.</li>
+                </ul>
+              </div>
+              <div class="card-soft" style="font-size: 12.5px; color: var(--text-muted);">
+                <strong>Ценность:</strong> раннее предупреждение до подачи отчётности и проверка смены режима за 1 клик.
+              </div>
+            </article>
+
+            <article class="card card-accent-ok flex-1" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div class="card-head-row">
+                  <h3 class="card-title">Сегмент 2. Аутсорсинговые бухгалтеры</h3>
+                  <span class="badge badge-ok">Канал B2B2B</span>
+                </div>
+                <div class="big-stat stat-ok tabular-nums" style="font-size: 24px;">15–50 компаний на фирму</div>
+                <ul class="bullet-list">
+                  <li>Тратят <strong>2–4 часа</strong> на первичную ревизию банковской выписки каждого нового клиента в Excel.</li>
+                  <li>Сложно быстро доказать собственнику экономию при переходе СНР ↔ ОУР на реальных транзакциях.</li>
+                </ul>
+              </div>
+              <div class="card-soft" style="font-size: 12.5px; color: var(--text-muted);">
+                <strong>Ценность:</strong> мгновенный PDF-отчёт рисков при онбординге и <strong>+40%</strong> пропускной способности.
+              </div>
+            </article>
+          </div>
+
+          <div class="col-stack">
+            <article class="card comp-card">
+              <div class="card-head-row">
+                <h3 class="card-title">Онлайн-калькуляторы налогов</h3>
+                <span class="badge badge-warn">Ограничено</span>
+              </div>
+              <p class="card-text">
+                Просят вручную ввести уже посчитанные агрегированные итоги. <strong>Не видят транзакции, контрагентов, переводы между своими счетами и даты по дням</strong> (не работают с Приказом № 718 и ст. 286).
+              </p>
+            </article>
+
+            <article class="card comp-card">
+              <div class="card-head-row">
+                <h3 class="card-title">Учётные системы (1С и облачные ERP)</h3>
+                <span class="badge badge-warn">Тяжеловесно для экспресс-аудита</span>
+              </div>
+              <p class="card-text">
+                Требуют регулярного ведения первички, настройки планов счетов и квалифицированного оператора. <strong>Не дают мгновенного «рентгена» сырой выгрузки из банка за 10 секунд</strong> для нового клиента или собственника.
+              </p>
+            </article>
+
+            <article class="card comp-card comp-card-highlight flex-1" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div class="card-head-row">
+                  <h3 class="card-title" style="color: var(--primary); font-size: 17px;">НалогРадар 2026 (SalyqRadar)</h3>
+                  <span class="badge badge-ok">Закрывает разрыв</span>
+                </div>
+                <ul class="bullet-list" style="color: var(--text); font-size: 13.5px;">
+                  <li>Читает сырые банковские выписки напрямую: <strong>.csv (Kaspi)</strong>, <strong>.xlsx (Halyk)</strong>, <strong>.txt (1C)</strong>.</li>
+                  <li>За <strong>&lt; 10 секунд</strong> рассчитывает порог НДС (с праздниками РК), ст. 286, Приказ № 718 и симулятор СНР vs ОУР.</li>
+                  <li>Работает <strong>100% локально</strong>: банковская тайна не отправляется в сторонние облака и LLM.</li>
+                </ul>
+              </div>
+              <div style="font-size: 12.5px; font-weight: 700; color: var(--primary);">
+                Занимает пустую нишу экспресс-диагностики до и рядом с 1С.
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Целевая аудитория и рынок</span>
+        <span class="tabular-nums">Тайминг: 0:55–1:25 · Слайд 03 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 4: РЕШЕНИЕ И ГЛАВНЫЙ ДАШБОРД -->
+    <section class="slide" data-slide="4">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Решение: 4 модуля на одном экране</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-info">Кейс 1 · ТОО (Halyk .xlsx)</span>
+          <span class="slide-num-pill tabular-nums">04 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">От банковской выписки до отчёта рисков за 10 секунд</h2>
+            <p class="slide-subtitle">Четыре аналитических модуля автоматически собирают управленческую картину по одной выгрузке из банка</p>
+          </div>
+        </div>
+
+        <div class="s4-grid">
+          <div class="col-stack" style="justify-content: space-between;">
+            <div class="module-item">
+              <div class="module-num">1</div>
+              <div>
+                <div class="module-title">Приём выписок и 3 демо-кейса в 1 клик</div>
+                <div class="module-desc">Поддержка <strong>.csv (Kaspi)</strong>, <strong>.xlsx (Halyk)</strong> и <strong>.txt (1CClientBankExchange)</strong> до 10 МБ с очисткой шума и своих переводов.</div>
+              </div>
+            </div>
+
+            <div class="module-item">
+              <div class="module-num">2</div>
+              <div>
+                <div class="module-title">Радар порога НДС (10 000 МРП / 43,25 млн ₸)</div>
+                <div class="module-desc">Нарастающий оборот, остаток до порога, SVG-график по месяцам и прогнозная дата пробития или точный дедлайн <strong>5 рабочих дней</strong> с учётом праздников РК.</div>
+              </div>
+            </div>
+
+            <div class="module-item">
+              <div class="module-num">3</div>
+              <div>
+                <div class="module-title">Риск-радар: ст. 286, личные траты и № 718</div>
+                <div class="module-desc">Подсветка закупок у СНР и неподтверждённых B2B-контрагентов с расчётом прямых потерь КПН/ИПН в тенге и 3-месячным скользящим окном P2P.</div>
+              </div>
+            </div>
+
+            <div class="module-item">
+              <div class="module-num">4</div>
+              <div>
+                <div class="module-title">Симулятор режимов + Календарь + PDF-отчёт</div>
+                <div class="module-desc">Сравнение СНР (2%–6%), ОУР без НДС и ОУР с НДС 16%, сроки по форме 910.00 / 300.00 и выгрузка печатной сводки для бухгалтера.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-stack" style="gap: 8px;">
+            <div class="shot-frame flex-1">
+              <div class="shot-chrome">
+                <div class="shot-dots"><i></i><i></i><i></i></div>
+                <span class="shot-title">demo_too_vat_risk.xlsx · Главный дашборд: Радар НДС и Риск-радар</span>
+                <span class="badge badge-danger" style="padding: 1px 8px; font-size: 10.5px;">Порог превышен</span>
+              </div>
+              <div class="shot-img-box">
+                <img src="screenshots/01_too_vat_overview.png" alt="Главный дашборд НалогРадар 2026: радар порога НДС и риски по ст. 286 НК РК">
+              </div>
+            </div>
+
+            <div class="fact-strip">
+              <div class="fact-pill">
+                <small>Нарастающий оборот</small>
+                <strong class="tabular-nums" style="color: var(--danger);">45 200 000 ₸ (104,5%)</strong>
+              </div>
+              <div class="fact-pill">
+                <small>Дедлайн постановки на НДС</small>
+                <strong class="tabular-nums">до 21.10.2026 (5 раб. дн.)</strong>
+              </div>
+              <div class="fact-pill">
+                <small>Прямые потери по ст. 286</small>
+                <strong class="tabular-nums" style="color: var(--danger);">1 040 000 ₸ (20% КПН)</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Скриншот реального рабочего прототипа</span>
+        <span class="tabular-nums">Тайминг: 1:25–2:00 · Слайд 04 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 5: РИСК-РАДАР И ЖИВОЕ УТОЧНЕНИЕ -->
+    <section class="slide" data-slide="5">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Риск-радар и живое уточнение операций</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-danger">Приказ № 718 + Ручная калибровка</span>
+          <span class="slide-num-pill tabular-nums">05 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Автоматическое выявление скрытых рисков + ручная калибровка</h2>
+            <p class="slide-subtitle">Точная фильтрация банковского шума и мгновенный пересчёт отчёта при уточнении контрагента</p>
+          </div>
+        </div>
+
+        <div class="s5-top">
+          <article class="card card-accent-danger">
+            <div class="card-head-row" style="margin-bottom: 4px;">
+              <h3 class="card-title" style="font-size: 14.5px;">Приказ № 718 (ИП «Кофейня Самал»)</h3>
+              <span class="badge badge-danger" style="font-size: 10.5px;">322 опер.</span>
+            </div>
+            <p class="card-text" style="font-size: 12.5px;">
+              Скользящее окно: <strong class="tabular-nums" style="white-space: nowrap;">102 → 104 → 103</strong> уникальных отправителей и <strong class="tabular-nums" style="white-space: nowrap;">2 315 600 ₸</strong> (&gt;&nbsp;<span style="white-space: nowrap;">1 557 000 ₸</span>), плюс <strong class="tabular-nums" style="white-space: nowrap;">243 000 ₸</strong> личных трат на счёте.
+            </p>
+          </article>
+
+          <article class="card card-accent-ok">
+            <div class="card-head-row" style="margin-bottom: 4px;">
+              <h3 class="card-title" style="font-size: 14.5px;">Исключение шума и переводов</h3>
+              <span class="badge badge-ok" style="font-size: 10.5px;">Автоочистка</span>
+            </div>
+            <p class="card-text" style="font-size: 12.5px;">
+              Переводы между своими счетами (<strong class="tabular-nums" style="white-space: nowrap;">2 000 000 ₸</strong> в ТОО и <strong class="tabular-nums" style="white-space: nowrap;">550 000 ₸</strong> в ИП) и возвраты отделяются от выручки.
+            </p>
+          </article>
+
+          <article class="card card-accent-primary">
+            <div class="card-head-row" style="margin-bottom: 4px;">
+              <h3 class="card-title" style="font-size: 14.5px;">Интерактивная таблица правок</h3>
+              <span class="badge badge-info" style="font-size: 10.5px;">1 клик</span>
+            </div>
+            <p class="card-text" style="font-size: 12.5px;">
+              Фильтр по любому алерту; смена категории или режима контрагента (ОУР / СНР) мгновенно пересчитывает весь дашборд.
+            </p>
+          </article>
+        </div>
+
+        <div class="s5-shots">
+          <div class="shot-frame">
+            <div class="shot-chrome">
+              <div class="shot-dots"><i></i><i></i><i></i></div>
+              <span class="shot-title">demo_ip_mobile_transfers.csv · Детектор Приказа № 718</span>
+              <span class="badge badge-danger" style="padding: 1px 8px; font-size: 10.5px;">4 сигнала</span>
+            </div>
+            <div class="shot-img-box">
+              <img src="screenshots/02_ip_mobile_transfers.png" alt="Риск-радар мобильных переводов по Приказу № 718 на кейсе ИП Кофейня Самал">
+            </div>
+            <div class="shot-caption">Помесячная таблица уникальных отправителей (&gt; 100 в мес.) и суммы поступлений P2P за 3 месяца.</div>
+          </div>
+
+          <div class="shot-frame">
+            <div class="shot-chrome">
+              <div class="shot-dots"><i></i><i></i><i></i></div>
+              <span class="shot-title">Таблица транзакций · Ручная смена режима контрагента</span>
+              <span class="badge badge-info" style="padding: 1px 8px; font-size: 10.5px;">Правок: 1</span>
+            </div>
+            <div class="shot-img-box">
+              <img src="screenshots/04_transactions_manual_override.png" alt="Интерактивная таблица операций с ручным уточнением режима контрагента">
+            </div>
+            <div class="shot-caption">Выделенная строка: режим уточнён на «ОУР (вычет разрешён)» — риски и симулятор пересчитаны сразу.</div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Риск-радар и интерактивная разметка</span>
+        <span class="tabular-nums">Тайминг: 2:00–2:35 · Слайд 05 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 6: АРХИТЕКТУРА, СТЕК И ЗАЩИТА ДАННЫХ -->
+    <section class="slide" data-slide="6">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Архитектура, стек и защита данных</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-ok">0 внешних облаков и LLM</span>
+          <span class="slide-num-pill tabular-nums">06 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Детерминированный движок и 100% локальная обработка данных</h2>
+            <p class="slide-subtitle">Принципиальное архитектурное решение для трека Digital Impact: защита коммерческой тайны без «галлюцинаций» ИИ</p>
+          </div>
+        </div>
+
+        <div class="s6-grid">
+          <div class="col-stack" style="justify-content: space-between;">
+            <div class="card" style="padding: 13px 15px;">
+              <div class="card-head-row" style="margin-bottom: 10px;">
+                <h3 class="card-title" style="font-size: 15px;">Локальный контур обработки (без выхода в интернет)</h3>
+                <span class="badge badge-info">1 команда: python app.py</span>
+              </div>
+
+              <div class="arch-flow">
+                <div class="arch-step">
+                  <span class="arch-step-badge">1. Парсеры</span>
+                  <strong>.csv · .xlsx · 1C</strong>
+                  <span><code class="inline-code">csv</code>, <code class="inline-code">zipfile+xml</code>, <code class="inline-code">1CClientBank</code></span>
+                </div>
+                <div class="arch-step">
+                  <span class="arch-step-badge">2. Движок</span>
+                  <strong>Decimal НК РК</strong>
+                  <span>Классификатор, НДС, ст. 286, № 718, СНР/ОУР</span>
+                </div>
+                <div class="arch-step">
+                  <span class="arch-step-badge">3. Память</span>
+                  <strong>LRU-сессия в RAM</strong>
+                  <span>Без базы ПДн и передачи на внешние API</span>
+                </div>
+                <div class="arch-step">
+                  <span class="arch-step-badge">4. Вывод</span>
+                  <strong>Дашборд + PDF</strong>
+                  <span>SVG-графики, таблица правок, <code class="inline-code">@media print</code></span>
+                </div>
+              </div>
+
+              <div class="security-banner" style="margin-top: 10px;">
+                <span>Коммерческая и банковская тайна остаётся внутри локального сервера / контура компании</span>
+                <span class="badge badge-ok">Privacy by Design</span>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap: 12px;">
+              <article class="card card-accent-primary" style="padding: 13px 15px;">
+                <h3 class="card-title" style="font-size: 14.5px; margin-bottom: 6px;">Детерминированная математика</h3>
+                <p class="card-text" style="font-size: 12.5px;">
+                  Никаких вероятностных ответов и «галлюцинаций» LLM: расчёты в точном типе <code class="inline-code">Decimal</code> по параметрам НК РК 2026:
+                  <strong class="tabular-nums">МРП 4 325 ₸</strong>, <strong class="tabular-nums">МЗП 85 000 ₸</strong>, <strong>КПН 20%</strong>, ИПН <strong>10%/15%</strong> и календарь праздников РК 2026–2027.
+                </p>
+              </article>
+
+              <article class="card card-accent-ok" style="padding: 13px 15px;">
+                <h3 class="card-title" style="font-size: 14.5px; margin-bottom: 6px;">Нулевой шлейф зависимостей</h3>
+                <p class="card-text" style="font-size: 12.5px;">
+                  Чистый <strong>Python 3</strong> (стандартная библиотека: <code class="inline-code">http.server</code>, <code class="inline-code">csv</code>, <code class="inline-code">zipfile</code> + <code class="inline-code">xml</code>) и автономный
+                  <strong>HTML5 / CSS3 / Vanilla JS</strong>. Ноль пакетов <code class="inline-code">pip</code> и <code class="inline-code">node_modules</code> — быстрый и надёжный деплой в РК.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="shot-frame">
+            <div class="shot-chrome">
+              <div class="shot-dots"><i></i><i></i><i></i></div>
+              <span class="shot-title">Печатный PDF-отчёт (@media print)</span>
+              <span class="badge badge-ok" style="padding: 1px 8px; font-size: 10.5px;">Локальный экспорт</span>
+            </div>
+            <div class="shot-img-box">
+              <img src="screenshots/06_print_report_preview.png" alt="Превью 4-страничного печатного PDF-отчёта НалогРадар 2026 для бухгалтера">
+            </div>
+            <div class="shot-caption">
+              Встроенный печатный PDF-отчёт для бухгалтера формируется прямо в браузере без серверных генераторов и сторонних библиотек.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Локальная архитектура и защита данных</span>
+        <span class="tabular-nums">Тайминг: 2:35–3:05 · Слайд 06 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 7: СИМУЛЯТОР РЕЖИМОВ И РЕЗУЛЬТАТЫ MVP -->
+    <section class="slide" data-slide="7">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Симулятор режимов 2026 и результаты MVP</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-ok">34 автотеста OK · 2–23 мс</span>
+          <span class="slide-num-pill tabular-nums">07 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Математическое сравнение режимов на фактах выписки</h2>
+            <p class="slide-subtitle">Кейс 3 (ТОО «B2B Торговля», выручка 36 млн ₸, 1C .txt): симулятор опровергает стереотип «упрощёнка всегда дешевле»</p>
+          </div>
+        </div>
+
+        <div class="s7-grid">
+          <div class="col-stack" style="justify-content: space-between;">
+            <article class="card" style="padding: 13px 15px;">
+              <div class="card-head-row" style="margin-bottom: 8px;">
+                <h3 class="card-title" style="font-size: 14.5px;">Сравнение (выручка 36 млн ₸)</h3>
+                <span class="badge badge-ok">Экономия 375 200 ₸</span>
+              </div>
+
+              <div class="col-stack" style="gap: 7px;">
+                <div class="regime-row regime-row-best">
+                  <div>
+                    <strong style="color: var(--ok);">ОУР без НДС (КПН 20%)</strong>
+                    <div style="font-size: 11px; color: var(--text-muted);">Расходы 32 176 000 ₸ · эфф. ставка 2,96%</div>
+                  </div>
+                  <strong class="tabular-nums" style="color: var(--ok); font-size: 14px;">1 064 800 ₸</strong>
+                </div>
+
+                <div class="regime-row">
+                  <div>
+                    <strong>СНР упрощённая декларация (4%)</strong>
+                    <div style="font-size: 11px; color: var(--text-muted);">На 375 200 ₸ дороже ОУР без НДС</div>
+                  </div>
+                  <strong class="tabular-nums" style="font-size: 14px;">1 440 000 ₸</strong>
+                </div>
+
+                <div class="regime-row">
+                  <div>
+                    <strong>ОУР с НДС 16%</strong>
+                    <div style="font-size: 11px; color: var(--text-muted);">Эфф. ставка 5,33% · модель «в т.ч. НДС»</div>
+                  </div>
+                  <strong class="tabular-nums" style="font-size: 14px;">1 920 414 ₸</strong>
+                </div>
+              </div>
+
+              <div class="card-soft" style="margin-top: 9px; padding: 8px 10px; font-size: 12px;">
+                Прогноз порога НДС при темпе <strong class="tabular-nums">139 535 ₸/день</strong>: <strong class="tabular-nums">20.11.2026</strong> (через 52 дня).
+              </div>
+            </article>
+
+            <article class="card card-accent-primary" style="padding: 13px 15px;">
+              <div class="card-head-row" style="margin-bottom: 6px;">
+                <h3 class="card-title" style="font-size: 14.5px;">Подтверждённая работоспособность MVP</h3>
+                <span class="badge badge-info">Проверено</span>
+              </div>
+              <ul class="bullet-list" style="margin-top: 2px; font-size: 12.5px;">
+                <li>Полный парсинг и расчёт за <strong class="tabular-nums">2–23 мс</strong> (на 23–322 операциях).</li>
+                <li><strong class="tabular-nums">34 автотеста</strong> (<code class="inline-code">unittest</code>) проходят без ошибок (<code class="inline-code">OK</code>).</li>
+                <li>Десктоп, адаптивная мобильная версия и печатный PDF-отчёт.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="s7-visuals">
+            <div class="shot-frame">
+              <div class="shot-chrome">
+                <div class="shot-dots"><i></i><i></i><i></i></div>
+                <span class="shot-title">demo_b2b_regime_choice.txt · Симулятор режимов</span>
+                <span class="badge badge-ok" style="padding: 1px 8px; font-size: 10.5px;">ОУР лучший</span>
+              </div>
+              <div class="shot-img-box">
+                <img src="screenshots/03_b2b_simulator_calendar.png" alt="Симулятор налоговых режимов СНР vs ОУР без НДС vs ОУР с НДС 16%">
+              </div>
+            </div>
+
+            <div class="phone-frame">
+              <div class="phone-notch">Мобильный вид · 390px</div>
+              <div class="phone-screen">
+                <img src="screenshots/05_mobile_responsive.png" alt="Адаптивная мобильная версия веб-интерфейса НалогРадар 2026">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Симулятор режимов 2026 и метрики MVP</span>
+        <span class="tabular-nums">Тайминг: 3:05–3:40 · Слайд 07 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 8: ОЖИДАЕМЫЙ ЭФФЕКТ И БИЗНЕС-МОДЕЛЬ -->
+    <section class="slide" data-slide="8">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">Ожидаемый эффект и бизнес-модель</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-ok">Импакт 15% + Бизнес-модель</span>
+          <span class="slide-num-pill tabular-nums">08 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Измеримая польза для МСБ и модель монетизации</h2>
+            <p class="slide-subtitle">Проверяемые показатели эффекта в часах и тенге + понятная подписочная экономика</p>
+          </div>
+        </div>
+
+        <div class="s8-grid">
+          <div class="col-stack" style="gap: 9px; justify-content: space-between;">
+            <div class="impact-row">
+              <div class="impact-val tabular-nums">&lt; 10 сек<div style="font-size: 11px; font-weight: 600;">(-95%+)</div></div>
+              <div>
+                <strong style="font-size: 13.5px;">Время экспресс-аудита выписки за квартал/год</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Сокращение с 2–4 часов ручного разбора в Excel (факт MVP: 2–23 мс на 23–322 опер.).</div>
+              </div>
+            </div>
+
+            <div class="impact-row">
+              <div class="impact-val impact-val-ok tabular-nums">0<div style="font-size: 11px; font-weight: 600;">просрочек</div></div>
+              <div>
+                <strong style="font-size: 13.5px;">Предупреждение о пороге НДС (43,25 млн ₸) за 14–30 дней</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Сигнал при достижении 70% лимита — защита от штрафов и доначисления 16% НДС.</div>
+              </div>
+            </div>
+
+            <div class="impact-row">
+              <div class="impact-val tabular-nums">100%<div style="font-size: 11px; font-weight: 600;">подсветка</div></div>
+              <div>
+                <strong style="font-size: 13.5px;">Выявление скрытых потерь вычетов по ст. 286 НК РК</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Расчёт прямых и потенциальных потерь КПН 20% (или 10%–15% ИПН) в тенге.</div>
+              </div>
+            </div>
+
+            <div class="impact-row">
+              <div class="impact-val tabular-nums">70%<div style="font-size: 11px; font-weight: 600;">порога №718</div></div>
+              <div>
+                <strong style="font-size: 13.5px;">Раннее предупреждение по мобильным переводам</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Триггер при 70 отправителях / 1 089 900 ₸ — до обязательной передачи данных в КГД.</div>
+              </div>
+            </div>
+
+            <div class="impact-row">
+              <div class="impact-val impact-val-ok tabular-nums">+40%<div style="font-size: 11px; font-weight: 600;">скорость</div></div>
+              <div>
+                <strong style="font-size: 13.5px;">Пропускная способность аутсорсингового бухгалтера</strong>
+                <div style="font-size: 12px; color: var(--text-muted);">Ускорение первичного онбординга клиента за счёт готовой сводки рисков и PDF.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-stack" style="justify-content: space-between;">
+            <article class="card price-card">
+              <div class="card-head-row" style="margin-bottom: 2px;">
+                <h3 class="card-title">Тариф «Бизнес» (ИП / ТОО)</h3>
+                <span class="badge badge-info">B2B SaaS</span>
+              </div>
+              <div class="price-value tabular-nums">12 000 ₸<span style="font-size: 14px; font-weight: 600; color: var(--text-muted);"> / мес</span></div>
+              <ul class="bullet-list" style="margin-top: 2px;">
+                <li>Регулярный мониторинг выписок Kaspi, Halyk и 1C.</li>
+                <li>Радар порога НДС, контроль ст. 286 и Приказа № 718.</li>
+                <li>Симулятор СНР vs ОУР и налоговый календарь РК.</li>
+              </ul>
+            </article>
+
+            <article class="card price-card price-card-featured">
+              <div class="card-head-row" style="margin-bottom: 2px;">
+                <h3 class="card-title">Тариф «Бухагентство»</h3>
+                <span class="badge badge-ok">B2B2B · Масштаб</span>
+              </div>
+              <div class="price-value tabular-nums">40 000 ₸<span style="font-size: 14px; font-weight: 600; color: var(--text-muted);"> / мес</span></div>
+              <ul class="bullet-list" style="margin-top: 2px;">
+                <li>До <strong>30 обслуживаемых компаний</strong> в едином кабинете.</li>
+                <li>Быстрый онбординг новых клиентов за минуты.</li>
+                <li>Пакетная выгрузка управленческих PDF-отчётов.</li>
+              </ul>
+            </article>
+
+            <div class="callout-bar" style="background: var(--ok-soft); border-color: #a7f3d0; border-left-color: var(--ok);">
+              <span class="badge badge-ok">ROI</span>
+              <span style="font-size: 12.5px;">Годовая подписка окупается первым же вовремя замеченным риском по ст. 286 НК РК или сроку НДС.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · Метрики эффекта и монетизация</span>
+        <span class="tabular-nums">Тайминг: 3:40–4:15 · Слайд 08 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 9: ПЛАН РЕАЛИЗАЦИИ И БЮДЖЕТ -->
+    <section class="slide" data-slide="9">
+      <header class="slide-topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">NR</div>
+          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-sep">|</span>
+          <span class="topbar-section">План реализации и бюджет (в тенге)</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-ok">Окупаемость пилота: 2–3 мес.</span>
+          <span class="slide-num-pill tabular-nums">09 / 10</span>
+        </div>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide-header">
+          <div>
+            <h2 class="slide-title">Реалистичная дорожная карта и прозрачная смета</h2>
+            <p class="slide-subtitle">От готового прототипа к отбору до 6-месячного коммерческого пилота в Казахстане</p>
+          </div>
+        </div>
+
+        <div class="s9-roadmap">
+          <article class="card card-accent-ok" style="padding: 13px 15px;">
+            <div class="card-head-row" style="margin-bottom: 5px;">
+              <strong style="font-size: 13.5px; color: var(--ok);">27–30 ноября 2026</strong>
+              <span class="badge badge-ok">Готово</span>
+            </div>
+            <h3 class="card-title" style="font-size: 15px; margin-bottom: 4px;">Отбор и MVP</h3>
+            <p class="card-text" style="font-size: 12.5px;">
+              Парсеры (.csv, .xlsx, 1C), налоговый движок 2026, веб-дашборд, печатный PDF-отчёт и 34 автотеста.
+            </p>
+          </article>
+
+          <article class="card card-accent-primary" style="padding: 13px 15px;">
+            <div class="card-head-row" style="margin-bottom: 5px;">
+              <strong style="font-size: 13.5px; color: var(--primary);">1–11 декабря 2026</strong>
+              <span class="badge badge-info">К финалу</span>
+            </div>
+            <h3 class="card-title" style="font-size: 15px; margin-bottom: 4px;">Подготовка к защите</h3>
+            <p class="card-text" style="font-size: 12.5px;">
+              Сверка формул с практикующим бухгалтером РК, нагрузочное тестирование выписок 2 000+ строк, стенд в РК.
+            </p>
+          </article>
+
+          <article class="card card-accent-warn" style="padding: 13px 15px;">
+            <div class="card-head-row" style="margin-bottom: 5px;">
+              <strong style="font-size: 13.5px; color: var(--warning);">Январь – июнь 2027</strong>
+              <span class="badge badge-warn">Пилот</span>
+            </div>
+            <h3 class="card-title" style="font-size: 15px; margin-bottom: 4px;">Коммерческий запуск</h3>
+            <p class="card-text" style="font-size: 12.5px;">
+              Тест с 5–10 бухфирмами → проверка режима контрагента по БИН + экспорт в 1С → платные подписки.
+            </p>
+          </article>
+        </div>
+
+        <div class="s9-budgets">
+          <div class="col-stack" style="gap: 12px;">
+            <article class="card flex-1" style="padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div class="card-head-row" style="margin-bottom: 6px;">
+                  <h3 class="card-title" style="font-size: 15px;">Этап 1. Конкурсный прототип (до финала)</h3>
+                  <span class="badge badge-info tabular-nums">22 500 ₸</span>
+                </div>
+                <table class="budget-table tabular-nums">
+                  <tr><td>Разработка и дизайн (команда Tech Orda)</td><td>0 ₸</td></tr>
+                  <tr><td>ПО и библиотеки (Python 3 stdlib, MIT)</td><td>0 ₸</td></tr>
+                  <tr><td>Облачный VPS в РК (3 месяца)</td><td>15 000 ₸</td></tr>
+                  <tr><td>Регистрация домена <code class="inline-code">.kz</code> (1 год)</td><td>7 500 ₸</td></tr>
+                  <tr class="budget-total"><td>Итого до финала</td><td>22 500 ₸</td></tr>
+                </table>
+              </div>
+              <div class="card-soft" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                Минимальный бюджет этапа: публичный демо-стенд в РК и домен <code class="inline-code">.kz</code> для жюри и пилота.
+              </div>
+            </article>
+
+            <div class="card card-accent-ok" style="background: var(--ok-soft); border-color: #a7f3d0; padding: 12px 16px;">
+              <div style="font-size: 13px; font-weight: 800; color: #065f46; margin-bottom: 3px;">Точка операционной окупаемости</div>
+              <div class="tabular-nums" style="font-size: 12.5px; color: #065f46;">
+                <strong>15 ИП/ТОО</strong> (×12 000 ₸) + <strong>5 бухагентств</strong> (×40 000 ₸) = <strong>380 000 ₸/мес</strong> → окупаемость 6-мес. пилота за <strong>2–3 месяца</strong>.
+              </div>
+            </div>
+          </div>
+
+          <article class="card" style="padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="card-head-row" style="margin-bottom: 8px;">
+                <h3 class="card-title" style="font-size: 15px;">Этап 2. Коммерческий пилот на 6 месяцев</h3>
+                <span class="badge badge-warn tabular-nums">460 000 ₸</span>
+              </div>
+              <table class="budget-table tabular-nums">
+                <tr>
+                  <td>Инфраструктура и резервное копирование в РК (6 мес., шифрование)</td>
+                  <td>60 000 ₸</td>
+                </tr>
+                <tr>
+                  <td>Независимый аудит налоговой логики сертифицированным консультантом РК</td>
+                  <td>150 000 ₸</td>
+                </tr>
+                <tr>
+                  <td>Привлечение пилотных клиентов (точечные B2B-тесты с бухфирмами и МСБ)</td>
+                  <td>200 000 ₸</td>
+                </tr>
+                <tr>
+                  <td>Юридическая оферта и подключение онлайн-эквайринга</td>
+                  <td>50 000 ₸</td>
+                </tr>
+                <tr class="budget-total">
+                  <td>Итого на 6-месячный пилот</td>
+                  <td>460 000 ₸</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="card-soft" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+              Низкая стоимость прототипа (<strong>22 500 ₸</strong>) достигнута за счёт отказа от платных облачных API и LLM.
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>НалогРадар 2026 (SalyqRadar) · План реализации и бюджет (в тенге)</span>
+        <span class="tabular-nums">Тайминг: 4:15–4:40 · Слайд 09 / 10</span>
+      </footer>
+    </section>
+
+    <!-- СЛАЙД 10: КОМАНДА, ОТКРЫТЫЙ КОД И ПЕРЕХОД К ДЕМО -->
+    <section class="slide slide-dark" data-slide="10">
+      <svg class="slide-bg-radar" viewBox="0 0 1280 720" fill="none" aria-hidden="true">
+        <circle cx="1120" cy="140" r="180" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+        <circle cx="1120" cy="140" r="300" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+        <circle cx="160" cy="600" r="220" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+      </svg>
+
+      <div class="hero-wrap" style="padding: 32px 46px 24px; justify-content: space-between;">
+        <div class="hero-top">
+          <div class="hero-badges">
+            <span class="badge badge-glass">Команда Tech Orda</span>
+            <span class="badge badge-glass-ok">Готово к 3-минутному живому демо</span>
+          </div>
+          <span class="badge badge-glass tabular-nums">Слайд 10 / 10</span>
+        </div>
+
+        <div>
+          <h2 style="margin: 0 0 6px; font-size: 32px; font-weight: 800; color: #ffffff;">Команда проекта и переход к живому демо</h2>
+          <p style="margin: 0 0 16px; font-size: 14.5px; color: #cbd5e1;">
+            Персональные реквизиты участников (ФИО, школа Tech Orda, год обучения и статус) переданы в закрытой Google Form заявки.
+          </p>
+
+          <div class="s10-grid">
+            <article class="s10-card">
+              <div class="card-head-row">
+                <h3 class="card-title" style="font-size: 17px; color: var(--primary);">Участник 1 — Tech Lead / Fullstack</h3>
+                <span class="badge badge-info">Разработка и архитектура</span>
+              </div>
+              <ul class="bullet-list" style="font-size: 13.5px;">
+                <li>Архитектура сервиса и парсеры выписок (<code class="inline-code">.csv</code>, <code class="inline-code">.xlsx</code>, <code class="inline-code">1C</code>).</li>
+                <li>Детерминированный налоговый движок НК РК 2026 и Приказа № 718.</li>
+                <li>HTTP API, автономный веб-дашборд, печатный PDF-отчёт, 34 автотеста и деплой.</li>
+              </ul>
+            </article>
+
+            <article class="s10-card">
+              <div class="card-head-row">
+                <h3 class="card-title" style="font-size: 17px; color: var(--ok);">Участник 2 — Product / Pitch &amp; QA</h3>
+                <span class="badge badge-ok">Продукт, QA и питч</span>
+              </div>
+              <ul class="bullet-list" style="font-size: 13.5px;">
+                <li>Структура презентации, смета и измеримые метрики в Excel-шаблоне заявки.</li>
+                <li>Проверка тестовых сценариев выписок (ТОО, ИП, B2B) с практикующими бухгалтерами.</li>
+                <li>Подготовка и монтаж демо-видео, координация пилотных тестирований.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div class="s10-bottom">
+          <div class="s10-glass-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+              <strong style="font-size: 15px;">План 3-минутного живого демо (прямо сейчас)</strong>
+              <span class="badge badge-glass-ok">3 сценария + PDF</span>
+            </div>
+            <div class="demo-steps-inline">
+              <div class="demo-step-pill">
+                <strong>0:00–0:30</strong>
+                Загрузка выписки и 3 демо-кейса в 1 клик
+              </div>
+              <div class="demo-step-pill">
+                <strong>0:30–1:15</strong>
+                Радар порога НДС (43,25 млн ₸) и дедлайн 5 дн.
+              </div>
+              <div class="demo-step-pill">
+                <strong>1:15–2:05</strong>
+                ст. 286, № 718 и ручной пересчёт в таблице
+              </div>
+              <div class="demo-step-pill">
+                <strong>2:05–2:50</strong>
+                Симулятор СНР vs ОУР и выгрузка PDF-отчёта
+              </div>
+            </div>
+          </div>
+
+          <div class="s10-glass-box" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="font-size: 13px; color: #93c5fd; font-weight: 700; margin-bottom: 4px;">Открытый репозиторий (лицензия MIT)</div>
+              <div style="font-size: 14.5px; font-weight: 700; word-break: break-all; color: #ffffff;">
+                https://github.com/MTMdasboard/devshow-2026
+              </div>
+            </div>
+            <div style="font-size: 12px; color: #cbd5e1; border-top: 1px solid rgba(255,255,255,0.16); padding-top: 8px; margin-top: 8px;">
+              <strong>Правовая оговорка:</strong> инструмент управленческого мониторинга и раннего предупреждения рисков; не заменяет официальную отчётность и сертифицированного бухгалтера.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-footer">
+        <span>Спасибо за внимание! · НалогРадар 2026 (SalyqRadar) · Tech Orda DevShow 2026</span>
+        <span class="tabular-nums">Тайминг: 4:40–5:00 · Переход к живому демо</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counterEl = document.getElementById('deck-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnOverview = document.getElementById('btn-overview');
+      const btnPrint = document.getElementById('btn-print');
+
+      const params = new URLSearchParams(window.location.search);
+      const total = slides.length;
+      let current = Math.min(Math.max(parseInt(params.get('slide') || '1', 10) || 1, 1), total);
+      const isClean = params.get('clean') === '1';
+
+      if (isClean) {
+        document.body.classList.add('clean-mode');
+      }
+
+      function updateScale() {
+        if (isClean || document.body.classList.contains('mode-overview')) {
+          document.documentElement.style.setProperty('--slide-scale', '1');
+          return;
+        }
+        const padX = 24;
+        const padY = 82;
+        const scaleX = Math.max(0.25, (window.innerWidth - padX) / 1280);
+        const scaleY = Math.max(0.25, (window.innerHeight - padY) / 720);
+        const scale = Math.min(scaleX, scaleY, 1.35);
+        document.documentElement.style.setProperty('--slide-scale', scale.toFixed(4));
+      }
+
+      function showSlide(index) {
+        current = Math.min(Math.max(index, 1), total);
+        slides.forEach((el, idx) => {
+          el.classList.toggle('is-active', idx + 1 === current);
+        });
+        counterEl.textContent = current + ' / ' + total;
+      }
+
+      function checkOverflows() {
+        slides.forEach((slide) => {
+          const wasHidden = getComputedStyle(slide).display === 'none';
+          const prevDisplay = slide.style.display;
+          if (wasHidden) {
+            slide.style.display = 'flex';
+          }
+          const overflowY = slide.scrollHeight > slide.clientHeight + 1;
+          const overflowX = slide.scrollWidth > slide.clientWidth + 1;
+          slide.dataset.overflow = String(overflowY || overflowX);
+          slide.dataset.scrollSize = slide.scrollWidth + 'x' + slide.scrollHeight;
+          if (wasHidden) {
+            slide.style.display = prevDisplay;
+          }
+        });
+      }
+
+      btnPrev.addEventListener('click', () => showSlide(current - 1));
+      btnNext.addEventListener('click', () => showSlide(current + 1));
+
+      btnOverview.addEventListener('click', () => {
+        const isOverview = document.body.classList.toggle('mode-overview');
+        document.body.classList.toggle('mode-single', !isOverview);
+        btnOverview.textContent = isOverview ? 'Один слайд' : 'Все слайды';
+        updateScale();
+      });
+
+      btnPrint.addEventListener('click', () => {
+        window.print();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.body.classList.contains('mode-overview')) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          showSlide(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          showSlide(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          showSlide(1);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          showSlide(total);
+        }
+      });
+
+      window.addEventListener('resize', updateScale);
+      showSlide(current);
+      updateScale();
+      checkOverflows();
+      window.addEventListener('load', checkOverflows);
+    })();
+  </script>
+</body>
+</html>
