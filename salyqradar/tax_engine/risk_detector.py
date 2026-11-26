@@ -180,31 +180,28 @@ def _analyze_mobile_transfers(transactions: list[Transaction]) -> MobileTransfer
             )
         )
 
-    # Проверяем все скользящие окна длиной 3 последовательных календарных месяца
+    # Проверяем все скользящие окна из 3 последовательных календарных месяцев
+    # (включая случаи, когда между месяцами с P2P-переводами есть пустые месяцы)
+    stats_by_idx = {_month_index(m.month): m for m in monthly_stats}
+    min_idx = min(stats_by_idx)
+    max_idx = max(stats_by_idx)
     triggered_windows: list[dict] = []
     max_3m_amount = Decimal("0")
 
-    for i in range(len(monthly_stats)):
-        window = monthly_stats[i : i + MOBILE_TRANSFER_CONSECUTIVE_MONTHS]
-        if len(window) == MOBILE_TRANSFER_CONSECUTIVE_MONTHS:
-            idx0 = _month_index(window[0].month)
-            idx1 = _month_index(window[1].month)
-            idx2 = _month_index(window[2].month)
-            if idx1 == idx0 + 1 and idx2 == idx1 + 1:
-                w_amount = sum((m.total_amount_kzt for m in window), Decimal("0"))
-                max_3m_amount = max(max_3m_amount, w_amount)
-                if all(m.meets_senders_threshold for m in window) and w_amount > MOBILE_TRANSFER_AMOUNT_KZT:
-                    triggered_windows.append(
-                        {
-                            "months": [m.month for m in window],
-                            "unique_senders": [m.unique_senders for m in window],
-                            "total_amount_kzt": float(w_amount),
-                        }
-                    )
-        else:
-            # Считаем максимум даже для неполного окна (менее 3 месяцев) для раннего предупреждения
-            w_amount = sum((m.total_amount_kzt for m in window), Decimal("0"))
-            max_3m_amount = max(max_3m_amount, w_amount)
+    for start_idx in range(min_idx, max_idx + 1):
+        w_stats = [stats_by_idx.get(start_idx + offset) for offset in range(MOBILE_TRANSFER_CONSECUTIVE_MONTHS)]
+        if not any(w_stats):
+            continue
+        w_amount = sum((m.total_amount_kzt for m in w_stats if m is not None), Decimal("0"))
+        max_3m_amount = max(max_3m_amount, w_amount)
+        if all(m is not None and m.meets_senders_threshold for m in w_stats) and w_amount > MOBILE_TRANSFER_AMOUNT_KZT:
+            triggered_windows.append(
+                {
+                    "months": [m.month for m in w_stats if m is not None],
+                    "unique_senders": [m.unique_senders for m in w_stats if m is not None],
+                    "total_amount_kzt": float(w_amount),
+                }
+            )
 
     max_senders = max((m.unique_senders for m in monthly_stats), default=0)
     is_triggered = len(triggered_windows) > 0

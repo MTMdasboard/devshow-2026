@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import time
 import unittest
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from salyqradar import AnalysisParams, audit_statement
+from salyqradar import AnalysisParams, ParseResult, analyze_statement, audit_statement
 from salyqradar.constants import CATEGORY_B2B_EXPENSE_OUR
+from salyqradar.models import Transaction
 
 DEMO_DIR = Path(__file__).resolve().parent.parent / "demo_data"
 
@@ -86,6 +88,49 @@ class DemoDataTestCase(unittest.TestCase):
         self.assertIsNotNone(report.vat_tracker.projected_exceed_date)
         best = next(r for r in report.regime_comparison if r.is_recommended)
         self.assertEqual(best.regime_code, "our_no_vat")
+
+    def test_net_cashflow_ignores_outgoing_and_incoming_own_transfers(self) -> None:
+        parsed = ParseResult(
+            source_format="csv",
+            account_holder="ТОО Тест",
+            account_holder_bin="210140000111",
+            period_start=date(2026, 5, 1),
+            period_end=date(2026, 5, 20),
+            transactions=[
+                Transaction(
+                    id="tx_0001",
+                    date=date(2026, 5, 5),
+                    amount=Decimal("1000000"),
+                    direction="income",
+                    counterparty_name="ТОО Заказчик",
+                    purpose="Оплата по счету № 1",
+                ),
+                Transaction(
+                    id="tx_0002",
+                    date=date(2026, 5, 10),
+                    amount=Decimal("400000"),
+                    direction="expense",
+                    counterparty_name="ТОО Тест",
+                    counterparty_bin_iin="210140000111",
+                    purpose="Перевод между своими счетами",
+                ),
+                Transaction(
+                    id="tx_0003",
+                    date=date(2026, 5, 12),
+                    amount=Decimal("250000"),
+                    direction="income",
+                    counterparty_name="ТОО Тест",
+                    counterparty_bin_iin="210140000111",
+                    purpose="Пополнение с собственного депозита",
+                ),
+            ],
+        )
+        report = analyze_statement(parsed, AnalysisParams(entity_type="too"))
+        self.assertEqual(report.summary.gross_inflow_kzt, Decimal("1250000"))
+        self.assertEqual(report.summary.net_revenue_kzt, Decimal("1000000"))
+        self.assertEqual(report.summary.excluded_own_transfers_kzt, Decimal("650000"))
+        self.assertEqual(report.summary.recognized_expenses_kzt, Decimal("0"))
+        self.assertEqual(report.summary.net_cashflow_kzt, Decimal("1000000"))
 
 
 if __name__ == "__main__":

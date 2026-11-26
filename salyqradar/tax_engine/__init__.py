@@ -29,7 +29,15 @@ def _build_summary(parse_result: ParseResult, transactions: list) -> StatementSu
     )
     refunds_to_customers = sum((tx.amount for tx in transactions if tx.category == CATEGORY_REFUND_EXPENSE), Decimal("0"))
     refunds_from_suppliers = sum((tx.amount for tx in transactions if tx.category == CATEGORY_REFUND_INCOME), Decimal("0"))
-    excluded_own = sum((tx.amount for tx in transactions if tx.category == CATEGORY_OWN_TRANSFER), Decimal("0"))
+    excluded_own_inflow = sum(
+        (tx.amount for tx in transactions if tx.direction == "income" and tx.category == CATEGORY_OWN_TRANSFER),
+        Decimal("0"),
+    )
+    excluded_own_outflow = sum(
+        (tx.amount for tx in transactions if tx.direction == "expense" and tx.category == CATEGORY_OWN_TRANSFER),
+        Decimal("0"),
+    )
+    excluded_own = excluded_own_inflow + excluded_own_outflow
 
     recognized_expenses = sum(
         (
@@ -40,10 +48,8 @@ def _build_summary(parse_result: ParseResult, transactions: list) -> StatementSu
         Decimal("0"),
     )
     net_revenue = max(Decimal("0"), business_and_p2p - refunds_to_customers)
-    net_cashflow = (gross_inflow - excluded_own) - (
-        sum((tx.amount for tx in transactions if tx.direction == "expense"), Decimal("0"))
-        - sum((tx.amount for tx in transactions if tx.direction == "expense" and tx.category == CATEGORY_OWN_TRANSFER), Decimal("0"))
-    )
+    gross_outflow = sum((tx.amount for tx in transactions if tx.direction == "expense"), Decimal("0"))
+    net_cashflow = (gross_inflow - excluded_own_inflow) - (gross_outflow - excluded_own_outflow)
 
     return StatementSummary(
         period_start=parse_result.period_start,

@@ -13,6 +13,7 @@ from salyqradar.constants import (
     CATEGORY_BANK_FEE,
     CATEGORY_BUSINESS_INCOME,
     CATEGORY_MOBILE_P2P_INCOME,
+    CATEGORY_OTHER_EXPENSE,
     CATEGORY_OWN_TRANSFER,
     CATEGORY_PAYROLL_TAX_EXPENSE,
     CATEGORY_PERSONAL_EXPENSE,
@@ -20,6 +21,7 @@ from salyqradar.constants import (
     CATEGORY_REFUND_INCOME,
     REGIME_OUR,
     REGIME_SNR,
+    REGIME_UNKNOWN,
 )
 from salyqradar.models import Transaction
 from salyqradar.tax_engine.classifier import classify_transactions
@@ -80,6 +82,26 @@ class ClassifierTestCase(unittest.TestCase):
         self.assertEqual(by_id["tx_0011"].category, CATEGORY_B2B_EXPENSE_SNR)
         self.assertEqual(by_id["tx_0011"].counterparty_regime, REGIME_SNR)
         self.assertTrue(by_id["tx_0011"].is_manual_override)
+
+    def test_tag_overrides_synchronizes_counterparty_regime_for_all_categories(self) -> None:
+        raw = self._sample_txs()
+        classified = classify_transactions(
+            raw,
+            account_holder_bin="210140000111",
+            regime_overrides={"tx_0007": REGIME_SNR, "tx_0006": REGIME_OUR},
+            tag_overrides={
+                "tx_0007": CATEGORY_B2B_EXPENSE_UNKNOWN,
+                "tx_0006": CATEGORY_OTHER_EXPENSE,
+                "tx_0004": CATEGORY_REFUND_INCOME,
+                "tx_0008": CATEGORY_BANK_FEE,
+            },
+        )
+        by_id = {t.id: t for t in classified}
+
+        self.assertEqual(by_id["tx_0007"].counterparty_regime, REGIME_UNKNOWN)
+        self.assertEqual(by_id["tx_0006"].counterparty_regime, REGIME_UNKNOWN)
+        self.assertEqual(by_id["tx_0004"].counterparty_regime, REGIME_UNKNOWN)
+        self.assertEqual(by_id["tx_0008"].counterparty_regime, REGIME_OUR)
 
     def test_invalid_override_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):

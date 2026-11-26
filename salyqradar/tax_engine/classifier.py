@@ -181,6 +181,23 @@ def _category_from_regime(regime: str) -> str:
     return CATEGORY_B2B_EXPENSE_UNKNOWN
 
 
+# Согласованный режим контрагента для каждой категории при ручном переопределении тега
+_CATEGORY_DEFAULT_REGIME: dict[str, str] = {
+    CATEGORY_BUSINESS_INCOME: REGIME_UNKNOWN,
+    CATEGORY_MOBILE_P2P_INCOME: REGIME_PERSON,
+    CATEGORY_REFUND_INCOME: REGIME_UNKNOWN,
+    CATEGORY_OWN_TRANSFER: REGIME_SELF,
+    CATEGORY_B2B_EXPENSE_OUR: REGIME_OUR,
+    CATEGORY_B2B_EXPENSE_SNR: REGIME_SNR,
+    CATEGORY_B2B_EXPENSE_UNKNOWN: REGIME_UNKNOWN,
+    CATEGORY_PAYROLL_TAX_EXPENSE: REGIME_STATE,
+    CATEGORY_PERSONAL_EXPENSE: REGIME_PERSON,
+    CATEGORY_REFUND_EXPENSE: REGIME_PERSON,
+    CATEGORY_BANK_FEE: REGIME_OUR,
+    CATEGORY_OTHER_EXPENSE: REGIME_UNKNOWN,
+}
+
+
 def _auto_classify_transaction(
     tx: Transaction,
     holder_bin: str | None,
@@ -290,16 +307,7 @@ def classify_transactions(
             category = tag_map[tx.id]
             is_manual = True
             reason = f"Категория изменена вручную: {category}"
-            if category == CATEGORY_B2B_EXPENSE_OUR:
-                regime = REGIME_OUR
-            elif category == CATEGORY_B2B_EXPENSE_SNR:
-                regime = REGIME_SNR
-            elif category == CATEGORY_OWN_TRANSFER:
-                regime = REGIME_SELF
-            elif category in {CATEGORY_MOBILE_P2P_INCOME, CATEGORY_PERSONAL_EXPENSE}:
-                regime = REGIME_PERSON
-            elif category == CATEGORY_PAYROLL_TAX_EXPENSE:
-                regime = REGIME_STATE
+            regime = _CATEGORY_DEFAULT_REGIME[category]
 
         classified.append(
             replace(

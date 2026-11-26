@@ -203,13 +203,46 @@ def simulate_regimes(
         vat_mode_note = "Модель «НДС 16% сверху» к текущей выручке."
 
     our_b2b_txs = [tx for tx in transactions if tx.category == CATEGORY_B2B_EXPENSE_OUR]
-    input_vat = sum((_estimate_input_vat_for_our_expense(tx) for tx in our_b2b_txs), Decimal("0"))
+    raw_input_vat = sum((_estimate_input_vat_for_our_expense(tx) for tx in our_b2b_txs), Decimal("0"))
+    raw_our_b2b_amount = sum((tx.amount for tx in our_b2b_txs), Decimal("0"))
+
+    # Корректируем зачётный НДС на возвраты от поставщиков:
+    # если возврат от поставщика с БИН/ИИН из ОУР-закупок или с упоминанием НДС — вычитаем его НДС напрямую,
+    # иначе уменьшаем пропорционально доле ОУР-закупок в вычитаемых расходах.
+    vat_refund_adjustment = Decimal("0")
+    if refund_from_suppliers > 0 and raw_input_vat > 0 and raw_deductible > 0:
+        our_bins = {tx.counterparty_bin_iin for tx in our_b2b_txs if tx.counterparty_bin_iin}
+        refund_txs = [tx for tx in transactions if tx.category == CATEGORY_REFUND_INCOME]
+        unmatched_refund = Decimal("0")
+        for r_tx in refund_txs:
+            purpose_low = (r_tx.purpose or "").lower()
+            is_our_supplier_refund = (
+                (r_tx.counterparty_bin_iin and r_tx.counterparty_bin_iin in our_bins)
+                or "ндс" in purpose_low
+                or "эсф" in purpose_low
+            )
+            if is_our_supplier_refund:
+                vat_refund_adjustment += _estimate_input_vat_for_our_expense(r_tx)
+            else:
+                unmatched_refund += r_tx.amount
+        if unmatched_refund > 0:
+            our_share = min(Decimal("1"), raw_our_b2b_amount / raw_deductible)
+            vat_refund_adjustment += unmatched_refund * our_share * VAT_RATE / (Decimal("1") + VAT_RATE)
+
+    input_vat = max(Decimal("0"), raw_input_vat - vat_refund_adjustment)
     vat_payable = max(Decimal("0"), output_vat - input_vat)
 
     deductible_ex_vat = max(Decimal("0"), deductible_expenses - input_vat)
     profit_ex_vat = max(Decimal("0"), revenue_ex_vat - deductible_ex_vat)
     our_vat_income_tax = calculate_our_income_tax(profit_ex_vat, params.entity_type)
     our_vat_total = our_vat_income_tax + vat_payable
+
+    our_vat_assumptions = [
+        vat_mode_note,
+        "Зачётный НДС (16/116) учтён только по подтверждённым ОУР-закупкам (при наличии ЭСФ).",
+    ]
+    if vat_refund_adjustment > 0:
+        our_vat_assumptions.append("Зачётный НДС скорректирован на возвраты от поставщиков.")
 
     our_vat_sim = RegimeSimulation(
         regime_code="our_vat",
@@ -229,10 +262,7 @@ def simulate_regimes(
         delta_vs_best_kzt=Decimal("0"),
         is_recommended=False,
         ip_self_social_reference_kzt=ip_social_ref,
-        assumptions=[
-            vat_mode_note,
-            "Зачётный НДС (16/116) учтён только по подтверждённым ОУР-закупкам (при наличии ЭСФ).",
-        ],
+        assumptions=our_vat_assumptions,
     )
 
     sims = [snr_sim, our_no_vat_sim, our_vat_sim]

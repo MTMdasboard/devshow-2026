@@ -11,6 +11,7 @@ from salyqradar.constants import (
     CATEGORY_B2B_EXPENSE_SNR,
     CATEGORY_B2B_EXPENSE_UNKNOWN,
     CATEGORY_BUSINESS_INCOME,
+    CATEGORY_REFUND_INCOME,
     IIT_PROGRESSIVE_THRESHOLD_KZT,
     SNR_LIMIT_KZT,
 )
@@ -102,6 +103,20 @@ class SimulatorTestCase(unittest.TestCase):
         sims = simulate_regimes(txs, AnalysisParams(entity_type="ip"))
         for sim in sims:
             self.assertEqual(sim.total_tax_kzt, Decimal("0"))
+
+    def test_supplier_refund_adjusts_input_vat_and_deductible_ex_vat(self) -> None:
+        txs = [
+            Transaction(id="tx_0001", date=date(2026, 4, 1), amount=Decimal("11600000"), direction="income", category=CATEGORY_BUSINESS_INCOME),
+            Transaction(id="tx_0002", date=date(2026, 4, 5), amount=Decimal("5800000"), direction="expense", category=CATEGORY_B2B_EXPENSE_OUR, counterparty_bin_iin="120540000301", purpose="Закуп с НДС 16%"),
+            Transaction(id="tx_0003", date=date(2026, 4, 10), amount=Decimal("1160000"), direction="income", category=CATEGORY_REFUND_INCOME, counterparty_bin_iin="120540000301", purpose="Возврат от поставщика, в т.ч. НДС 16%"),
+        ]
+        sims = simulate_regimes(txs, AnalysisParams(entity_type="too", vat_mode="included"))
+        vat_sim = next(s for s in sims if s.regime_code == "our_vat")
+        # Закупка 5.8м (НДС 800к) - возврат 1.16м (НДС 160к) => зачётный НДС = 640к, расходы без НДС = 4.0м
+        self.assertEqual(vat_sim.input_vat_kzt, Decimal("640000"))
+        self.assertEqual(vat_sim.vat_payable_kzt, Decimal("960000"))
+        self.assertEqual(vat_sim.deductible_expenses_kzt, Decimal("4000000"))
+        self.assertEqual(vat_sim.taxable_profit_kzt, Decimal("6000000"))
 
 
 if __name__ == "__main__":

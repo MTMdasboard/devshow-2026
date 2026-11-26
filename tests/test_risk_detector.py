@@ -86,13 +86,22 @@ class RiskDetectorTestCase(unittest.TestCase):
         self.assertFalse(res_dup.mobile_transfers.is_triggered)
         self.assertEqual(res_dup.mobile_transfers.max_monthly_unique_senders, 10)
 
-        # Разрыв между месяцами (июль, август, октябрь — пропущен сентябрь) -> не 3 подряд
+        # Разрыв между месяцами (июль, август, октябрь — пропущен сентябрь) -> не 3 подряд,
+        # а 3-месячное календарное окно объединяет максимум [июль, август, сентябрь(0)] = 1 400 000 ₸
         txs_gap: list[Transaction] = []
         for m_idx, m in enumerate((7, 8, 10)):
             txs_gap.extend(self._make_p2p_month(2026, m, 101, Decimal("700000"), start_id=m_idx * 200 + 1))
         res_gap = detect_risks(txs_gap, AnalysisParams(entity_type="ip"))
         self.assertFalse(res_gap.mobile_transfers.is_triggered)
         self.assertTrue(res_gap.mobile_transfers.is_early_warning)
+        self.assertEqual(res_gap.mobile_transfers.max_3m_amount_kzt, Decimal("1400000"))
+
+        # Разрыв >= 3 месяцев (январь 600к и май 600к) не должен суммироваться в одном 3-месячном окне
+        txs_wide_gap = self._make_p2p_month(2026, 1, 10, Decimal("600000"), start_id=1) + self._make_p2p_month(
+            2026, 5, 10, Decimal("600000"), start_id=50
+        )
+        res_wide_gap = detect_risks(txs_wide_gap, AnalysisParams(entity_type="ip"))
+        self.assertEqual(res_wide_gap.mobile_transfers.max_3m_amount_kzt, Decimal("600000"))
 
     def test_order_718_anonymous_senders_warning(self) -> None:
         txs = [
