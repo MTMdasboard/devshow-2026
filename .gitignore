@@ -5,3 +5,6 @@ Thumbs.db
 .env
 *.tmp
 .agents/
+__pycache__/
+*.py[cod]
+
