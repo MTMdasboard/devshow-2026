@@ -10,6 +10,10 @@ MRP_2026 = Decimal("4325")
 MZP_2026 = Decimal("85000")
 OPVR_RATE_2026 = Decimal("0.035")
 
+# Поддерживаемые языки интерфейса и отчётов
+DEFAULT_LANG = "ru"
+SUPPORTED_LANGS: frozenset[str] = frozenset({"ru", "kk"})
+
 # Параметры НДС по НК РК 2026
 VAT_THRESHOLD_MRP = 10_000
 VAT_THRESHOLD_KZT = Decimal("43250000")  # 10 000 * 4 325 ₸

@@ -12,7 +12,7 @@ from salyqradar.models import ParseResult, Transaction
 # Шаблоны для извлечения БИН/ИИН (12 цифр) и IBAN (KZ + 18 алфавитно-цифровых символов)
 _IBAN_RE = re.compile(r"\bKZ[A-Z0-9]{18}\b", re.IGNORECASE)
 _EXPLICIT_BIN_IIN_RE = re.compile(
-    r"(?:БИН|ИИН|BIN|IIN)\s*[:№#\-]?\s*(\d{12})(?!\d)",
+    r"(?:БИН|ИИН|БСН|ЖСН|BIN|IIN)\s*[:№#\-]?\s*(\d{12})(?!\d)",
     re.IGNORECASE,
 )
 _ANY_12_DIGITS_RE = re.compile(r"(?<!\d)(\d{12})(?!\d)")
@@ -26,6 +26,13 @@ _SUMMARY_ROW_MARKERS = (
     "остаток на начало",
     "остаток на конец",
     "оборот за период",
+    "барлығы",
+    "жиыны",
+    "бастапқы қалдық",
+    "соңғы қалдық",
+    "кіріс қалдық",
+    "шығыс қалдық",
+    "кезеңдегі айналым",
     "total",
     "opening balance",
     "closing balance",
@@ -81,7 +88,7 @@ def parse_amount(raw: Any) -> Decimal | None:
         text = text[1:-1].strip()
 
     # Удаляем символы валюты и пробелы-разделители тысяч
-    text = re.sub(r"(?:KZT|тг\.?|тенге|₸)", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"(?:KZT|тг\.?|тенге|теңге|₸)", "", text, flags=re.IGNORECASE)
     text = text.replace("\xa0", "").replace("\u202f", "").replace(" ", "").replace("'", "")
     text = text.replace("−", "-").replace("—", "-")
 
@@ -190,38 +197,75 @@ def _match_column_role(header: str) -> str | None:
         return None
 
     # Важно проверять более специфичные шаблоны раньше общих
-    if any(k in header for k in ("бин/иин", "иин/бин", "бин контрагента", "иин контрагента")) or header in {
+    if any(
+        k in header
+        for k in (
+            "бин/иин",
+            "иин/бин",
+            "бсн/жсн",
+            "жсн/бсн",
+            "бин контрагента",
+            "иин контрагента",
+            "контрагент бсн",
+            "контрагент жсн",
+            "бсн контрагент",
+            "жсн контрагент",
+        )
+    ) or header in {
         "бин",
         "иин",
+        "бсн",
+        "жсн",
         "bin",
         "iin",
         "bin/iin",
+        "бсн/жсн",
+        "жсн/бсн",
     }:
         return "bin_iin"
-    if any(k in header for k in ("дата операции", "дата проводки", "дата и время", "operation date")) or header in {
+    if any(
+        k in header
+        for k in (
+            "дата операции",
+            "дата проводки",
+            "дата и время",
+            "операция күні",
+            "өткізу күні",
+            "күні мен уақыты",
+            "operation date",
+        )
+    ) or header in {
         "дата",
+        "күні",
+        "күн",
         "date",
     }:
         return "date"
-    if any(k in header for k in ("приход", "кредит", "поступлен", "зачислен", "credit", "income")):
+    if any(k in header for k in ("приход", "кредит", "поступлен", "зачислен", "кіріс", "түсім", "есепке алу", "credit", "income")):
         return "income"
-    if any(k in header for k in ("расход", "дебет", "списан", "debit", "expense")):
+    if any(k in header for k in ("расход", "дебет", "списан", "шығыс", "есептен шығару", "debit", "expense")):
         return "expense"
-    if any(k in header for k in ("тип операции", "вид операции", "категория", "operation", "type")) or header == "операция":
+    if (
+        any(k in header for k in ("тип операции", "вид операции", "операция түрі", "төлем түрі", "категория", "санат", "operation", "type"))
+        or header == "операция"
+    ):
         return "operation_type"
-    if any(k in header for k in ("назначение", "описание", "комментарий", "purpose", "description")):
+    if any(k in header for k in ("назначение", "описание", "комментарий", "төлем мақсаты", "мақсаты", "сипаттама", "түсініктеме", "purpose", "description")):
         return "purpose"
-    if any(k in header for k in ("номер документа", "№ документа", "№ док", "документ", "document", "референс")):
+    if any(
+        k in header
+        for k in ("номер документа", "№ документа", "№ док", "документ", "құжат нөмірі", "құжат №", "құжат", "document", "референс")
+    ):
         return "document_number"
-    if header in {"валюта", "currency", "вал."}:
+    if header in {"валюта", "currency", "вал.", "вал"}:
         return "currency"
-    if any(k in header for k in ("отправитель", "плательщик", "sender", "payer")):
+    if any(k in header for k in ("отправитель", "плательщик", "жіберуші", "төлеуші", "sender", "payer")):
         return "sender"
-    if any(k in header for k in ("получатель", "бенефициар", "receiver", "beneficiary")):
+    if any(k in header for k in ("получатель", "бенефициар", "алушы", "receiver", "beneficiary")):
         return "receiver"
-    if any(k in header for k in ("контрагент", "корреспондент", "наименование", "детали", "counterparty")):
+    if any(k in header for k in ("контрагент", "корреспондент", "наименование", "атауы", "детали", "мәліметтер", "counterparty")):
         return "counterparty"
-    if any(k in header for k in ("сумма", "amount", "sum")):
+    if any(k in header for k in ("сумма", "сомасы", "сома", "amount", "sum")):
         return "amount"
     return None
 
@@ -262,7 +306,7 @@ def _detect_bank_and_meta(
     detected_bank = "generic"
     if "kaspi" in combined or "каспи" in combined:
         detected_bank = "kaspi"
-    elif "halyk" in combined or "халык" in combined or "народный банк" in combined:
+    elif "halyk" in combined or "халык" in combined or "халық" in combined or "народный банк" in combined:
         detected_bank = "halyk"
 
     account_holder: str | None = None
@@ -270,19 +314,28 @@ def _detect_bank_and_meta(
     account_number: str | None = None
 
     for row in preamble_rows:
-        row_text = " ".join(c.strip() for c in row if c and c.strip())
-        if not row_text:
+        non_empty_cells = [c.strip() for c in row if c and c.strip()]
+        if not non_empty_cells:
             continue
+        row_text = " ".join(non_empty_cells)
         low = row_text.lower()
 
-        if account_holder is None and any(k in low for k in ("клиент:", "наименование:", "компания:", "ип ", "тоо ")):
-            # Берём правую часть после двоеточия или всю строку, если это название ИП/ТОО
-            if ":" in row_text:
-                candidate = row_text.split(":", 1)[1].strip()
-                if candidate and not candidate.lower().startswith("kz"):
-                    account_holder = candidate
-            elif low.startswith(("ип ", "тоо ")):
-                account_holder = row_text
+        if account_holder is None:
+            for idx, cell_val in enumerate(non_empty_cells):
+                cell_low = cell_val.lower()
+                if any(
+                    k in cell_low
+                    for k in ("клиент:", "клиент атауы:", "наименование:", "атауы:", "компания:", "ұйым:")
+                ):
+                    candidate = cell_val.split(":", 1)[1].strip() if ":" in cell_val else ""
+                    if not candidate and idx + 1 < len(non_empty_cells):
+                        candidate = non_empty_cells[idx + 1]
+                    if candidate and not candidate.lower().startswith("kz"):
+                        account_holder = candidate
+                        break
+                elif cell_low.startswith(("ип ", "тоо ", "жшс ", "жк ", "шқ ")):
+                    account_holder = cell_val
+                    break
 
         if account_holder_bin is None:
             found_bin = extract_bin_iin(row_text)
@@ -356,10 +409,12 @@ def map_table_rows(
             amount = abs(expense_val)
         elif single_amount is not None and single_amount != 0:
             op_low = (raw_cat or "").lower()
-            if single_amount < 0 or any(k in op_low for k in ("расход", "списание", "покупка", "платеж", "платёж", "комиссия", "debit")):
+            if single_amount < 0:
                 direction = "expense"
-            elif any(k in op_low for k in ("приход", "поступлен", "зачислен", "продажа", "оплата от", "credit")):
+            elif any(k in op_low for k in ("приход", "поступлен", "зачислен", "продажа", "оплата от", "кіріс", "түсім", "сату", "есепке алу", "төлем түсімі", "credit")):
                 direction = "income"
+            elif any(k in op_low for k in ("расход", "списание", "покупка", "платеж", "платёж", "комиссия", "шығыс", "есептен шығару", "сатып алу", "төлеу", "төлем", "debit")):
+                direction = "expense"
             else:
                 direction = "income" if single_amount > 0 else "expense"
             amount = abs(single_amount)
@@ -380,7 +435,7 @@ def map_table_rows(
         bin_iin = extract_bin_iin(cell("bin_iin")) or extract_bin_iin(counterparty) or extract_bin_iin(purpose)
         doc_num = cell("document_number") or None
         currency = (cell("currency") or "KZT").upper()
-        if currency in {"₸", "ТГ", "ТЕНГЕ"}:
+        if currency in {"₸", "ТГ", "ТЕНГЕ", "ТЕҢГЕ"}:
             currency = "KZT"
         if currency != "KZT":
             warnings.append(f"Операция от {tx_date.isoformat()} содержит валюту {currency} (расчёты ведутся в KZT).")

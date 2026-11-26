@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from salyqradar.constants import adjust_to_next_workday_kz
+from salyqradar.i18n import normalize_lang, tr
 from salyqradar.models import AnalysisParams, CalendarEvent, VatTrackerResult
 
 
@@ -29,6 +30,7 @@ def build_tax_calendar(
     reference_date: date,
 ) -> list[CalendarEvent]:
     """Формирует перечень ближайших налоговых сроков РК относительно reference_date."""
+    lang = normalize_lang(params.lang)
     candidates: list[CalendarEvent] = []
 
     # 1. Динамическое срочное событие: постановка на учёт по НДС (5 рабочих дней)
@@ -37,14 +39,15 @@ def build_tax_calendar(
         candidates.append(
             CalendarEvent(
                 due_date=vat_status.filing_deadline,
-                form_code="НДС-учёт",
-                title="Подача заявления о постановке на учёт по НДС",
+                form_code=tr("cal.vat_reg_code", lang),
+                title=tr("cal.vat_reg_title", lang),
                 category="vat_registration",
                 urgency="urgent",
                 days_left=days_left,
-                description=(
-                    f"Порог 10 000 МРП превышен {vat_status.exceeded_date.isoformat() if vat_status.exceeded_date else ''}. "
-                    "Срок подачи — не позднее 5 рабочих дней с даты превышения."
+                description=tr(
+                    "cal.vat_reg_desc",
+                    lang,
+                    exceeded_date=vat_status.exceeded_date.isoformat() if vat_status.exceeded_date else "",
                 ),
             )
         )
@@ -58,43 +61,44 @@ def build_tax_calendar(
             candidates.append(
                 CalendarEvent(
                     due_date=due,
-                    form_code="Ежемесячно",
-                    title="Уплата ИПН, ОПВ, ОПВР, СО и ОСМС за предыдущий месяц",
+                    form_code=tr("cal.monthly_code", lang),
+                    title=tr("cal.monthly_title", lang),
                     category="payment",
                     urgency=_urgency(days_left),  # type: ignore[arg-type]
                     days_left=days_left,
-                    description="Обязательные платежи по зарплате и взносам ИП за себя до 25-го числа.",
+                    description=tr("cal.monthly_desc", lang),
                 )
             )
 
     # 3. Статичные контрольные даты 2026–2027 (910.00, 300.00, 100.00/220.00)
+    annual_form = "100.00" if params.entity_type == "too" else "220.00"
     static_schedule: list[tuple[date, str, str, str, str, tuple[str, ...]]] = [
-        (date(2026, 5, 15), "300.00", "Сдача декларации по НДС за I квартал 2026", "reporting", "Для плательщиков НДС на ОУР.", ("our_vat",)),
-        (date(2026, 5, 25), "300.00", "Уплата НДС за I квартал 2026", "payment", "Срок уплаты начисленного НДС за I квартал.", ("our_vat",)),
-        (date(2026, 8, 15), "910.00", "Сдача упрощённой декларации (ф. 910.00) за 1-е полугодие 2026", "reporting", "Отчётность СНР по итогам 1-го полугодия.", ("snr",)),
-        (date(2026, 8, 25), "910.00", "Уплата налога по ф. 910.00 за 1-е полугодие 2026", "payment", "Уплата КПН/ИПН по СНР упрощённой декларации.", ("snr",)),
-        (date(2026, 8, 15), "300.00", "Сдача декларации по НДС за II квартал 2026", "reporting", "Для плательщиков НДС на ОУР.", ("our_vat",)),
-        (date(2026, 8, 25), "300.00", "Уплата НДС за II квартал 2026", "payment", "Срок уплаты НДС за II квартал.", ("our_vat",)),
-        (date(2026, 11, 15), "300.00", "Сдача декларации по НДС за III квартал 2026", "reporting", "Для плательщиков НДС на ОУР.", ("our_vat",)),
-        (date(2026, 11, 25), "300.00", "Уплата НДС за III квартал 2026", "payment", "Срок уплаты НДС за III квартал.", ("our_vat",)),
-        (date(2027, 2, 15), "910.00", "Сдача упрощённой декларации (ф. 910.00) за 2-е полугодие 2026", "reporting", "Отчётность СНР по итогам 2-го полугодия 2026 года.", ("snr",)),
-        (date(2027, 2, 25), "910.00", "Уплата налога по ф. 910.00 за 2-е полугодие 2026", "payment", "Уплата КПН/ИПН по СНР за 2-е полугодие 2026.", ("snr",)),
-        (date(2027, 2, 15), "300.00", "Сдача декларации по НДС за IV квартал 2026", "reporting", "Для плательщиков НДС на ОУР.", ("our_vat",)),
-        (date(2027, 2, 25), "300.00", "Уплата НДС за IV квартал 2026", "payment", "Срок уплаты НДС за IV квартал 2026.", ("our_vat",)),
+        (date(2026, 5, 15), "300.00", tr("cal.vat_q1_submit_title", lang), "reporting", tr("cal.vat_submit_desc", lang), ("our_vat",)),
+        (date(2026, 5, 25), "300.00", tr("cal.vat_q1_pay_title", lang), "payment", tr("cal.vat_q1_pay_desc", lang), ("our_vat",)),
+        (date(2026, 8, 15), "910.00", tr("cal.f910_h1_submit_title", lang), "reporting", tr("cal.f910_h1_submit_desc", lang), ("snr",)),
+        (date(2026, 8, 25), "910.00", tr("cal.f910_h1_pay_title", lang), "payment", tr("cal.f910_h1_pay_desc", lang), ("snr",)),
+        (date(2026, 8, 15), "300.00", tr("cal.vat_q2_submit_title", lang), "reporting", tr("cal.vat_submit_desc", lang), ("our_vat",)),
+        (date(2026, 8, 25), "300.00", tr("cal.vat_q2_pay_title", lang), "payment", tr("cal.vat_q2_pay_desc", lang), ("our_vat",)),
+        (date(2026, 11, 15), "300.00", tr("cal.vat_q3_submit_title", lang), "reporting", tr("cal.vat_submit_desc", lang), ("our_vat",)),
+        (date(2026, 11, 25), "300.00", tr("cal.vat_q3_pay_title", lang), "payment", tr("cal.vat_q3_pay_desc", lang), ("our_vat",)),
+        (date(2027, 2, 15), "910.00", tr("cal.f910_h2_submit_title", lang), "reporting", tr("cal.f910_h2_submit_desc", lang), ("snr",)),
+        (date(2027, 2, 25), "910.00", tr("cal.f910_h2_pay_title", lang), "payment", tr("cal.f910_h2_pay_desc", lang), ("snr",)),
+        (date(2027, 2, 15), "300.00", tr("cal.vat_q4_submit_title", lang), "reporting", tr("cal.vat_submit_desc", lang), ("our_vat",)),
+        (date(2027, 2, 25), "300.00", tr("cal.vat_q4_pay_title", lang), "payment", tr("cal.vat_q4_pay_desc", lang), ("our_vat",)),
         (
             date(2027, 3, 31),
-            "100.00" if params.entity_type == "too" else "220.00",
-            f"Сдача годовой декларации ОУР (ф. {'100.00' if params.entity_type == 'too' else '220.00'}) за 2026 год",
+            annual_form,
+            tr("cal.annual_submit_title", lang, form_code=annual_form),
             "reporting",
-            "Годовая отчётность по КПН/ИПН на общеустановленном режиме.",
+            tr("cal.annual_submit_desc", lang),
             ("our_no_vat", "our_vat"),
         ),
         (
             date(2027, 4, 10),
-            "100.00" if params.entity_type == "too" else "220.00",
-            "Окончательный расчёт по КПН/ИПН на ОУР за 2026 год",
+            annual_form,
+            tr("cal.annual_pay_title", lang),
             "payment",
-            "Доплата налога по итогам годовой декларации (до 10 календарных дней после срока сдачи).",
+            tr("cal.annual_pay_desc", lang),
             ("our_no_vat", "our_vat"),
         ),
     ]

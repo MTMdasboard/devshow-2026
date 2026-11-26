@@ -12,6 +12,7 @@ from salyqradar.constants import (
     CATEGORY_MOBILE_P2P_INCOME,
     CATEGORY_PERSONAL_EXPENSE,
     CIT_RATE_TOO,
+    DEFAULT_LANG,
     IIT_BASE_RATE_IP,
     IIT_HIGH_RATE_IP,
     IIT_PROGRESSIVE_THRESHOLD_KZT,
@@ -21,6 +22,7 @@ from salyqradar.constants import (
     MOBILE_TRANSFER_EARLY_SENDERS,
     MOBILE_TRANSFER_SENDERS_LIMIT,
 )
+from salyqradar.i18n import normalize_lang, tr
 from salyqradar.models import (
     AnalysisParams,
     Art286RiskResult,
@@ -41,16 +43,26 @@ _GENERIC_SENDER_NAMES = frozenset(
         "покупатель",
         "отправитель",
         "неизвестно",
+        "жеке тұлға",
+        "сатып алушы",
+        "жіберуші",
+        "белгісіз",
         "anon",
         "anonymous",
         "kaspi перевод",
         "kaspi gold",
         "мобильный перевод",
+        "мобильді аударым",
         "перевод",
+        "аударым",
         "пополнение",
+        "толықтыру",
     }
 )
-_PURPOSE_SENDER_RE = re.compile(r"(?:отправитель|от)\s*[:\-]?\s*([А-ЯЁA-Z][а-яёa-z]+\s+[А-ЯЁA-Z]\.?[а-яёa-z]*)", re.IGNORECASE)
+_PURPOSE_SENDER_RE = re.compile(
+    r"(?:отправитель|жіберуші|от)\s*[:\-]?\s*([А-ЯЁӘҒҚҢӨҰҮҺІA-Z][а-яёәғқңөұүһіa-z]+\s+[А-ЯЁӘҒҚҢӨҰҮҺІA-Z]\.?[а-яёәғқңөұүһіa-z]*)",
+    re.IGNORECASE,
+)
 
 
 def _month_index(month_str: str) -> int:
@@ -139,7 +151,10 @@ def _analyze_mixed_personal(
     )
 
 
-def _analyze_mobile_transfers(transactions: list[Transaction]) -> MobileTransfersRiskResult:
+def _analyze_mobile_transfers(
+    transactions: list[Transaction],
+    lang: str = DEFAULT_LANG,
+) -> MobileTransfersRiskResult:
     """Проверяет входящие мобильные переводы по критериям Приказа МФ РК № 718 от 23.10.2026."""
     p2p_txs = [tx for tx in transactions if tx.category == CATEGORY_MOBILE_P2P_INCOME]
     if not p2p_txs:
@@ -215,10 +230,7 @@ def _analyze_mobile_transfers(transactions: list[Transaction]) -> MobileTransfer
 
     warnings: list[str] = []
     if total_anon > 0:
-        warnings.append(
-            f"Обнаружено обезличенных P2P-пополнений без ФИО/ИИН отправителя: {total_anon}. "
-            "Они не учитываются в счётчике уникальных отправителей, фактический риск может быть выше."
-        )
+        warnings.append(tr("risk.mobile_anon_warning", lang, count=total_anon))
 
     if is_triggered:
         risk_level = "critical"
@@ -245,9 +257,10 @@ def detect_risks(
     estimated_taxable_profit: Decimal | None = None,
 ) -> RiskReport:
     """Выполняет полный аудит налоговых рисков по классифицированным транзакциям."""
+    lang = normalize_lang(params.lang)
     art_286 = _analyze_art_286(transactions, params, estimated_taxable_profit)
     mixed = _analyze_mixed_personal(transactions, params)
-    mobile = _analyze_mobile_transfers(transactions)
+    mobile = _analyze_mobile_transfers(transactions, lang=lang)
 
     alerts: list[RiskAlert] = []
     if art_286.confirmed_snr_amount_kzt > 0:
@@ -255,11 +268,8 @@ def detect_risks(
             RiskAlert(
                 code="ART_286_SNR_LOSS",
                 severity="critical",
-                title="Потеря вычетов по ст. 286 НК РК (закупки у СНР)",
-                description=(
-                    f"Выявлены B2B-расходы у контрагентов на СНР. При ставке {art_286.applied_tax_rate_percent:.0f}% "
-                    "потери налога на прибыль при ОУР составят указанную сумму."
-                ),
+                title=tr("risk.art286_snr_title", lang),
+                description=tr("risk.art286_snr_desc", lang, rate=f"{art_286.applied_tax_rate_percent:.0f}"),
                 amount_kzt=art_286.confirmed_tax_loss_kzt,
                 transaction_ids=art_286.snr_transaction_ids,
             )
@@ -269,38 +279,36 @@ def detect_risks(
             RiskAlert(
                 code="ART_286_UNKNOWN_SUPPLIER",
                 severity="warning",
-                title="B2B-расходы с неподтверждённым режимом контрагента",
-                description=(
-                    "По выписке не подтверждён статус ОУР поставщика. Подтвердите ОУР вручную или запросите ЭСФ, "
-                    "чтобы не потерять вычет по ст. 286 НК РК."
-                ),
+                title=tr("risk.art286_unknown_title", lang),
+                description=tr("risk.art286_unknown_desc", lang),
                 amount_kzt=art_286.unknown_regime_amount_kzt,
                 transaction_ids=art_286.unknown_transaction_ids,
             )
         )
     if mobile.is_triggered:
+        threshold_str = f"{MOBILE_TRANSFER_AMOUNT_KZT:,.0f}".replace(",", " ")
         alerts.append(
             RiskAlert(
                 code="ORDER_718_TRIGGERED",
                 severity="critical",
-                title="Сработал критерий мобильных переводов (Приказ МФ РК № 718)",
-                description=(
-                    "Зафиксировано 3 последовательных месяца с >= 100 уникальных отправителей и суммой > 360 МРП "
-                    f"(> {MOBILE_TRANSFER_AMOUNT_KZT:,.0f} ₸).".replace(",", " ")
-                ),
+                title=tr("risk.order718_triggered_title", lang),
+                description=tr("risk.order718_triggered_desc", lang, threshold=threshold_str),
                 amount_kzt=mobile.max_3m_amount_kzt,
                 transaction_ids=[tx.id for tx in transactions if tx.category == CATEGORY_MOBILE_P2P_INCOME],
             )
         )
     elif mobile.is_early_warning:
+        max_amount_str = f"{mobile.max_3m_amount_kzt:,.0f}".replace(",", " ")
         alerts.append(
             RiskAlert(
                 code="ORDER_718_EARLY_WARNING",
                 severity="warning",
-                title="Приближение к порогу контроля мобильных переводов (>= 70%)",
-                description=(
-                    f"Максимум уникальных отправителей в месяц: {mobile.max_monthly_unique_senders}, "
-                    f"пик за окно до 3 мес.: {mobile.max_3m_amount_kzt:,.0f} ₸.".replace(",", " ")
+                title=tr("risk.order718_early_title", lang),
+                description=tr(
+                    "risk.order718_early_desc",
+                    lang,
+                    max_senders=mobile.max_monthly_unique_senders,
+                    max_amount=max_amount_str,
                 ),
                 amount_kzt=mobile.max_3m_amount_kzt,
                 transaction_ids=[tx.id for tx in transactions if tx.category == CATEGORY_MOBILE_P2P_INCOME],
@@ -311,8 +319,8 @@ def detect_risks(
             RiskAlert(
                 code="MIXED_PERSONAL_BUSINESS",
                 severity="critical" if mixed.risk_level == "critical" else "warning",
-                title="Смешение личных и бизнес-операций на счёте",
-                description="Обнаружены личные траты с бизнес-счёта или нетипичные P2P-переводы; они исключены из вычетов.",
+                title=tr("risk.mixed_title", lang),
+                description=tr("risk.mixed_desc", lang),
                 amount_kzt=mixed.personal_expenses_kzt + mixed.p2p_on_business_account_kzt,
                 transaction_ids=mixed.personal_transaction_ids + mixed.p2p_transaction_ids,
             )

@@ -11,58 +11,70 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">NR</div>
+        <div id="brand-mark" class="brand-mark" aria-hidden="true">NR</div>
         <div>
           <div class="brand-title-row">
-            <h1 class="brand-title">НалогРадар 2026</h1>
-            <span class="badge badge-info">НК РК 2026 · Локально</span>
+            <h1 class="brand-title" data-i18n="brand.title">НалогРадар 2026</h1>
+            <span class="badge badge-info" data-i18n="brand.badge">НК РК 2026 · Локально</span>
           </div>
-          <p class="brand-subtitle">Экспресс-аудит банковских выписок для ИП и ТОО без передачи данных во внешние облака</p>
+          <p class="brand-subtitle" data-i18n="brand.subtitle">Экспресс-аудит банковских выписок для ИП и ТОО без передачи данных во внешние облака</p>
         </div>
       </div>
 
-      <div id="session-meta" class="session-meta hidden">
-        <div class="session-meta-main">
-          <span id="meta-source" class="meta-pill"></span>
-          <span id="meta-bank" class="meta-pill meta-pill-muted"></span>
-          <span id="meta-period" class="meta-pill meta-pill-muted"></span>
+      <div class="topbar-right">
+        <div class="topbar-tools">
+          <div id="lang-switch" class="lang-switch" role="group" aria-label="Выбор языка интерфейса" data-i18n-aria="lang.switchAria">
+            <button type="button" class="lang-btn active" data-lang="ru" aria-pressed="true">Рус</button>
+            <button type="button" class="lang-btn" data-lang="kk" aria-pressed="false">Қаз</button>
+          </div>
         </div>
-        <div class="session-meta-sub">
-          <span id="meta-holder"></span>
-          <button id="btn-reset-overrides" type="button" class="btn btn-ghost btn-sm hidden">
-            Сбросить ручные правки (<span id="overrides-count-badge">0</span>)
-          </button>
-          <button id="btn-print-report" type="button" class="btn btn-primary btn-sm">
-            Сформировать отчёт (PDF)
-          </button>
+
+        <div id="session-meta" class="session-meta hidden">
+          <div class="session-meta-main">
+            <span id="meta-source" class="meta-pill"></span>
+            <span id="meta-bank" class="meta-pill meta-pill-muted"></span>
+            <span id="meta-period" class="meta-pill meta-pill-muted"></span>
+          </div>
+          <div class="session-meta-sub">
+            <span id="meta-holder"></span>
+            <button id="btn-reset-overrides" type="button" class="btn btn-ghost btn-sm hidden">
+              <span data-i18n="btn.resetOverrides">Сбросить ручные правки</span> (<span id="overrides-count-badge">0</span>)
+            </button>
+            <button id="btn-print-report" type="button" class="btn btn-primary btn-sm" data-i18n="btn.printReport">
+              Сформировать отчёт (PDF)
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <section class="card intake-card" aria-label="Загрузка выписки и выбор демо-кейса">
+    <section class="card intake-card" aria-label="Загрузка выписки и выбор демо-кейса" data-i18n-aria="intake.aria">
       <div class="intake-grid">
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Перетащите файл выписки или нажмите для выбора">
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Перетащите файл выписки или нажмите для выбора" data-i18n-aria="intake.dropAria">
           <input id="file-input" type="file" accept=".csv,.xlsx,.txt" class="sr-only">
           <div class="drop-zone-icon" aria-hidden="true">⬆</div>
           <div class="drop-zone-text">
-            <strong>Загрузите банковскую выписку</strong>
-            <span>Перетащите файл сюда или <span id="btn-pick-file" class="link-btn">выберите на диске</span></span>
-            <small>Форматы: <code>.csv</code>, <code>.xlsx</code> (Kaspi / Halyk), <code>.txt</code> (1CClientBankExchange) · до 10 МБ</small>
+            <strong data-i18n="intake.title">Загрузите банковскую выписку</strong>
+            <span>
+              <span data-i18n="intake.dragPrefix">Перетащите файл сюда или</span>
+              <span id="btn-pick-file" class="link-btn" data-i18n="intake.pickFile">выберите на диске</span>
+            </span>
+            <small data-i18n-html="intake.formatsHtml">Форматы: <code>.csv</code>, <code>.xlsx</code> (Kaspi / Halyk), <code>.txt</code> (1CClientBankExchange) · до 10 МБ</small>
           </div>
         </div>
 
         <div class="demo-panel">
           <div class="demo-panel-header">
-            <h2>Готовые демо-выписки (1 клик)</h2>
+            <h2 data-i18n="demo.heading">Готовые демо-выписки (1 клик)</h2>
             <div class="demo-status-group">
               <span id="intake-loading-indicator" class="recalc-indicator"></span>
-              <span id="server-status-pill" class="status-dot-text">Проверка сервера…</span>
+              <span id="server-status-pill" class="status-dot-text" data-i18n="server.checking">Проверка сервера…</span>
             </div>
           </div>
           <div id="demo-buttons" class="demo-buttons">
-            <div class="demo-loading">Загрузка списка демо-кейсов…</div>
+            <div class="demo-loading" data-i18n="demo.loading">Загрузка списка демо-кейсов…</div>
           </div>
         </div>
       </div>
@@ -72,8 +84,8 @@
     </section>
 
     <section id="empty-state" class="card empty-state">
-      <h2>Готов к проверке выписки под Налоговый кодекс РК 2026</h2>
-      <p>
+      <h2 data-i18n="empty.title">Готов к проверке выписки под Налоговый кодекс РК 2026</h2>
+      <p data-i18n="empty.desc">
         Выберите один из трёх синтетических демо-кейсов выше или загрузите собственную выписку:
         движок за доли секунды рассчитает порог НДС (43 250 000 ₸), риски ст. 286 НК РК и Приказа № 718,
         сравнит режимы СНР и ОУР и позволит вручную уточнять категории операций.
@@ -81,121 +93,121 @@
     </section>
 
     <div id="dashboard" class="dashboard hidden">
-      <section id="print-header" class="print-header" aria-label="Заголовок печатного отчёта">
+      <section id="print-header" class="print-header" aria-label="Заголовок печатного отчёта" data-i18n-aria="print.headerAria">
         <div class="print-header-top">
           <div>
-            <h1>НалогРадар 2026 (SalyqRadar) — Управленческий отчёт для бухгалтера</h1>
-            <p class="print-subtitle">Экспресс-аудит банковской выписки по нормам НК РК 2026 и Приказа МФ РК № 718</p>
+            <h1 data-i18n="print.title">НалогРадар 2026 (SalyqRadar) — Управленческий отчёт для бухгалтера</h1>
+            <p class="print-subtitle" data-i18n="print.subtitle">Экспресс-аудит банковской выписки по нормам НК РК 2026 и Приказа МФ РК № 718</p>
           </div>
           <div class="print-date-box">
-            <span>Сформировано</span>
+            <span data-i18n="print.generatedLabel">Сформировано</span>
             <strong id="print-generated-at">—</strong>
           </div>
         </div>
         <div class="print-meta-grid">
-          <div><span>Источник:</span> <strong id="print-meta-source">—</strong></div>
-          <div><span>Банк / формат:</span> <strong id="print-meta-bank">—</strong></div>
-          <div><span>Период:</span> <strong id="print-meta-period">—</strong></div>
-          <div><span>Владелец счёта:</span> <strong id="print-meta-holder">—</strong></div>
+          <div><span data-i18n="print.sourceLabel">Источник:</span> <strong id="print-meta-source">—</strong></div>
+          <div><span data-i18n="print.bankLabel">Банк / формат:</span> <strong id="print-meta-bank">—</strong></div>
+          <div><span data-i18n="print.periodLabel">Период:</span> <strong id="print-meta-period">—</strong></div>
+          <div><span data-i18n="print.holderLabel">Владелец счёта:</span> <strong id="print-meta-holder">—</strong></div>
         </div>
         <div class="print-params-line">
-          <span>Параметры расчёта:</span> <strong id="print-meta-params">—</strong>
+          <span data-i18n="print.paramsLabel">Параметры расчёта:</span> <strong id="print-meta-params">—</strong>
         </div>
       </section>
 
-      <section class="card controls-card" aria-label="Параметры налогового расчёта">
+      <section class="card controls-card" aria-label="Параметры налогового расчёта" data-i18n-aria="controls.aria">
         <div class="section-head">
-          <h2>Параметры расчёта 2026</h2>
+          <h2 data-i18n="controls.heading">Параметры расчёта 2026</h2>
           <span id="recalc-indicator" class="recalc-indicator"></span>
         </div>
         <div class="controls-grid">
           <label class="field">
-            <span>Форма бизнеса</span>
+            <span data-i18n="controls.entityLabel">Форма бизнеса</span>
             <select id="param-entity-type">
-              <option value="ip">ИП (ИПН 10% / 15% на ОУР)</option>
-              <option value="too">ТОО (КПН 20% на ОУР)</option>
+              <option value="ip" data-i18n="controls.entityIp">ИП (ИПН 10% / 15% на ОУР)</option>
+              <option value="too" data-i18n="controls.entityToo">ТОО (КПН 20% на ОУР)</option>
             </select>
           </label>
 
           <label class="field">
-            <span>Текущий режим</span>
+            <span data-i18n="controls.regimeLabel">Текущий режим</span>
             <select id="param-current-regime">
-              <option value="snr">СНР упрощённая декларация</option>
-              <option value="our_no_vat">ОУР без НДС</option>
-              <option value="our_vat">ОУР с НДС 16%</option>
+              <option value="snr" data-i18n="controls.regimeSnr">СНР упрощённая декларация</option>
+              <option value="our_no_vat" data-i18n="controls.regimeOurNoVat">ОУР без НДС</option>
+              <option value="our_vat" data-i18n="controls.regimeOurVat">ОУР с НДС 16%</option>
             </select>
           </label>
 
           <label class="field">
-            <span>Ставка СНР (маслихат): <strong id="param-snr-rate-label">4.0%</strong></span>
+            <span><span data-i18n="controls.snrRateLabel">Ставка СНР (маслихат):</span> <strong id="param-snr-rate-label">4.0%</strong></span>
             <input id="param-snr-rate" type="range" min="0.02" max="0.06" step="0.005" value="0.04">
           </label>
 
           <label class="field">
-            <span>Модель НДС 16%</span>
+            <span data-i18n="controls.vatModeLabel">Модель НДС 16%</span>
             <select id="param-vat-mode">
-              <option value="included">В том числе (16/116)</option>
-              <option value="added">Сверху (+16% к выручке)</option>
+              <option value="included" data-i18n="controls.vatIncluded">В том числе (16/116)</option>
+              <option value="added" data-i18n="controls.vatAdded">Сверху (+16% к выручке)</option>
             </select>
           </label>
 
           <label class="field field-checkbox">
             <input id="param-include-unknown" type="checkbox">
-            <span>Условно включать неподтверждённые B2B-расходы в вычеты</span>
+            <span data-i18n="controls.includeUnknown">Условно включать неподтверждённые B2B-расходы в вычеты</span>
           </label>
         </div>
       </section>
 
-      <section class="kpi-grid" aria-label="Сводка денежного потока">
+      <section class="kpi-grid" aria-label="Сводка денежного потока" data-i18n-aria="kpi.aria">
         <article class="card kpi-card">
-          <span class="kpi-label">Чистая выручка</span>
+          <span class="kpi-label" data-i18n="kpi.netRevenue">Чистая выручка</span>
           <strong id="kpi-net-revenue" class="kpi-value tabular-nums">—</strong>
           <small id="kpi-gross-inflow" class="kpi-sub tabular-nums">—</small>
         </article>
         <article class="card kpi-card">
-          <span class="kpi-label">Признанные расходы</span>
+          <span class="kpi-label" data-i18n="kpi.expenses">Признанные расходы</span>
           <strong id="kpi-expenses" class="kpi-value tabular-nums">—</strong>
           <small id="kpi-tx-count" class="kpi-sub tabular-nums">—</small>
         </article>
         <article class="card kpi-card">
-          <span class="kpi-label">Исключены свои переводы</span>
+          <span class="kpi-label" data-i18n="kpi.ownTransfers">Исключены свои переводы</span>
           <strong id="kpi-own-transfers" class="kpi-value tabular-nums">—</strong>
-          <small class="kpi-sub">Не учитываются в доходе и налогах</small>
+          <small class="kpi-sub" data-i18n="kpi.ownTransfersSub">Не учитываются в доходе и налогах</small>
         </article>
         <article class="card kpi-card">
-          <span class="kpi-label">Чистый денежный поток</span>
+          <span class="kpi-label" data-i18n="kpi.netCashflow">Чистый денежный поток</span>
           <strong id="kpi-net-cashflow" class="kpi-value tabular-nums">—</strong>
           <small id="kpi-refunds" class="kpi-sub tabular-nums">—</small>
         </article>
       </section>
 
       <div class="two-col-grid">
-        <section class="card vat-card" aria-label="Радар порога НДС">
+        <section class="card vat-card" aria-label="Радар порога НДС" data-i18n-aria="vat.aria">
           <div class="section-head">
-            <h2>Радар порога НДС (10 000 МРП)</h2>
+            <h2 data-i18n="vat.heading">Радар порога НДС (10 000 МРП)</h2>
             <span id="vat-status-badge" class="badge">—</span>
           </div>
 
           <div class="vat-metrics">
             <div>
-              <span class="muted-label">Накопленный оборот</span>
+              <span class="muted-label" data-i18n="vat.accumulatedLabel">Накопленный оборот</span>
               <strong id="vat-accumulated" class="metric-big tabular-nums">—</strong>
             </div>
             <div>
-              <span id="vat-remaining-label" class="muted-label">Остаток до порога</span>
+              <span id="vat-remaining-label" class="muted-label" data-i18n="vat.remainingLabel">Остаток до порога</span>
               <strong id="vat-remaining" class="metric-big tabular-nums">—</strong>
             </div>
             <div>
-              <span class="muted-label">Порог НДС 2026</span>
+              <span class="muted-label" data-i18n="vat.thresholdLabel">Порог НДС 2026</span>
               <strong id="vat-threshold" class="metric-big tabular-nums">43 250 000 ₸</strong>
             </div>
           </div>
 
-          <div class="progress-wrap" aria-label="Прогресс к порогу НДС">
+          <div class="progress-wrap" aria-label="Прогресс к порогу НДС" data-i18n-aria="vat.progressAria">
             <div class="progress-track">
               <div id="vat-progress-fill" class="progress-fill" style="width: 0%"></div>
-              <span class="progress-mark" style="left: 70%" title="Зона внимания 70%">70%</span>
-              <span class="progress-mark" style="left: 90%" title="Критическая зона 90%">90%</span>
+              <span class="progress-mark" style="left: 70%" title="Зона внимания 70%" data-i18n-title="vat.mark70Title">70%</span>
+              <span class="progress-mark" style="left: 90%" title="Критическая зона 90%" data-i18n-title="vat.mark90Title">90%</span>
             </div>
             <div class="progress-caption">
               <span id="vat-progress-percent" class="tabular-nums">0%</span>
@@ -206,14 +218,14 @@
           <p id="vat-note" class="vat-note"></p>
 
           <div class="chart-box">
-            <div class="chart-title">Нарастающий оборот по месяцам vs порог 43 250 000 ₸</div>
+            <div class="chart-title" data-i18n="vat.chartTitle">Нарастающий оборот по месяцам vs порог 43 250 000 ₸</div>
             <div id="vat-svg-container" class="svg-container"></div>
           </div>
         </section>
 
-        <section class="card risks-card" aria-label="Детектор налоговых рисков">
+        <section class="card risks-card" aria-label="Детектор налоговых рисков" data-i18n-aria="risks.aria">
           <div class="section-head">
-            <h2>Риск-радар: ст. 286 НК РК и Приказ № 718</h2>
+            <h2 data-i18n="risks.heading">Риск-радар: ст. 286 НК РК и Приказ № 718</h2>
             <span id="risks-count-badge" class="badge badge-neutral">0 сигналов</span>
           </div>
 
@@ -221,27 +233,27 @@
 
           <div class="risk-subgrid">
             <div class="risk-box">
-              <h3>Вычеты B2B по ст. 286 НК РК</h3>
+              <h3 data-i18n="risks.art286Title">Вычеты B2B по ст. 286 НК РК</h3>
               <dl class="mini-dl tabular-nums">
-                <div><dt>Закупки на СНР:</dt><dd id="risk-286-snr-amount">—</dd></div>
-                <div><dt>Прямая потеря налога:</dt><dd id="risk-286-snr-loss" class="text-danger">—</dd></div>
-                <div><dt>Неподтверждённые B2B:</dt><dd id="risk-286-unk-amount">—</dd></div>
-                <div><dt>Потенциальный риск:</dt><dd id="risk-286-potential-loss">—</dd></div>
+                <div><dt data-i18n="risks.snrAmount">Закупки на СНР:</dt><dd id="risk-286-snr-amount">—</dd></div>
+                <div><dt data-i18n="risks.snrLoss">Прямая потеря налога:</dt><dd id="risk-286-snr-loss" class="text-danger">—</dd></div>
+                <div><dt data-i18n="risks.unkAmount">Неподтверждённые B2B:</dt><dd id="risk-286-unk-amount">—</dd></div>
+                <div><dt data-i18n="risks.potentialLoss">Потенциальный риск:</dt><dd id="risk-286-potential-loss">—</dd></div>
               </dl>
             </div>
             <div class="risk-box">
-              <h3>Смешение личных и бизнес-операций</h3>
+              <h3 data-i18n="risks.mixedTitle">Смешение личных и бизнес-операций</h3>
               <dl class="mini-dl tabular-nums">
-                <div><dt>Личные траты со счёта:</dt><dd id="risk-mixed-personal">—</dd></div>
-                <div><dt>Нетипичные P2P (для ТОО):</dt><dd id="risk-mixed-p2p">—</dd></div>
-                <div><dt>Уровень риска:</dt><dd id="risk-mixed-level">—</dd></div>
+                <div><dt data-i18n="risks.mixedPersonal">Личные траты со счёта:</dt><dd id="risk-mixed-personal">—</dd></div>
+                <div><dt data-i18n="risks.mixedP2p">Нетипичные P2P (для ТОО):</dt><dd id="risk-mixed-p2p">—</dd></div>
+                <div><dt data-i18n="risks.mixedLevel">Уровень риска:</dt><dd id="risk-mixed-level">—</dd></div>
               </dl>
             </div>
           </div>
 
           <div class="mobile-stats-wrap">
             <div class="mobile-stats-head">
-              <h3>Мобильные переводы от физлиц (Приказ МФ РК № 718)</h3>
+              <h3 data-i18n="risks.mobileTitle">Мобильные переводы от физлиц (Приказ МФ РК № 718)</h3>
               <span id="mobile-summary-badge" class="badge">—</span>
             </div>
             <div id="mobile-stats-body" class="mobile-stats-body"></div>
@@ -249,61 +261,61 @@
         </section>
       </div>
 
-      <section class="card simulator-card" aria-label="Симулятор налоговых режимов 2026">
+      <section class="card simulator-card" aria-label="Симулятор налоговых режимов 2026" data-i18n-aria="sim.aria">
         <div class="section-head">
-          <h2>Симулятор режимов 2026: СНР vs ОУР без НДС vs ОУР с НДС 16%</h2>
-          <span class="muted-label">Сравнение на реальных операциях выписки</span>
+          <h2 data-i18n="sim.heading">Симулятор режимов 2026: СНР vs ОУР без НДС vs ОУР с НДС 16%</h2>
+          <span class="muted-label" data-i18n="sim.subheading">Сравнение на реальных операциях выписки</span>
         </div>
 
         <div class="simulator-layout">
           <div id="regime-cards" class="regime-cards"></div>
           <div class="chart-box simulator-chart-box">
-            <div class="chart-title">Сравнение итоговой налоговой нагрузки (₸)</div>
+            <div class="chart-title" data-i18n="sim.chartTitle">Сравнение итоговой налоговой нагрузки (₸)</div>
             <div id="regime-svg-container" class="svg-container"></div>
-            <div class="chart-legend" aria-label="Условные обозначения диаграммы">
-              <span class="legend-item"><i class="legend-swatch swatch-income"></i>КПН / ИПН / СНР</span>
-              <span class="legend-item"><i class="legend-swatch swatch-vat"></i>НДС 16% к уплате</span>
-              <span class="legend-item"><i class="legend-swatch swatch-best"></i>Оптимальный режим</span>
+            <div class="chart-legend" aria-label="Условные обозначения диаграммы" data-i18n-aria="sim.legendAria">
+              <span class="legend-item"><i class="legend-swatch swatch-income"></i><span data-i18n="sim.legendIncome">КПН / ИПН / СНР</span></span>
+              <span class="legend-item"><i class="legend-swatch swatch-vat"></i><span data-i18n="sim.legendVat">НДС 16% к уплате</span></span>
+              <span class="legend-item"><i class="legend-swatch swatch-best"></i><span data-i18n="sim.legendBest">Оптимальный режим</span></span>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="card table-card" aria-label="Интерактивная таблица операций">
+      <section class="card table-card" aria-label="Интерактивная таблица операций" data-i18n-aria="table.aria">
         <div class="section-head">
           <div>
-            <h2>Операции выписки и ручная разметка</h2>
-            <p class="section-desc">Измените категорию или режим контрагента в любой строке — дашборд пересчитается мгновенно.</p>
+            <h2 data-i18n="table.heading">Операции выписки и ручная разметка</h2>
+            <p class="section-desc" data-i18n="table.desc">Измените категорию или режим контрагента в любой строке — дашборд пересчитается мгновенно.</p>
           </div>
           <span id="tx-visible-count" class="badge badge-neutral tabular-nums">0 операций</span>
         </div>
 
         <div class="table-toolbar">
-          <input id="tx-search" type="search" class="search-input" placeholder="Поиск по контрагенту, БИН/ИИН или назначению…">
+          <input id="tx-search" type="search" class="search-input" placeholder="Поиск по контрагенту, БИН/ИИН или назначению…" data-i18n-placeholder="table.searchPlaceholder">
           <div id="tx-filter-pills" class="filter-pills">
-            <button type="button" class="pill active" data-filter="all">Все</button>
-            <button type="button" class="pill" data-filter="risk">Только с рисками</button>
-            <button type="button" class="pill" data-filter="snr">ст. 286: СНР</button>
-            <button type="button" class="pill" data-filter="unknown">ст. 286: Неподтв.</button>
-            <button type="button" class="pill" data-filter="p2p">P2P-переводы</button>
-            <button type="button" class="pill" data-filter="personal">Личные траты</button>
-            <button type="button" class="pill" data-filter="own">Свои переводы</button>
-            <button type="button" class="pill" data-filter="manual">Изменённые вручную</button>
+            <button type="button" class="pill active" data-filter="all" data-i18n="filter.all">Все</button>
+            <button type="button" class="pill" data-filter="risk" data-i18n="filter.risk">Только с рисками</button>
+            <button type="button" class="pill" data-filter="snr" data-i18n="filter.snr">ст. 286: СНР</button>
+            <button type="button" class="pill" data-filter="unknown" data-i18n="filter.unknown">ст. 286: Неподтв.</button>
+            <button type="button" class="pill" data-filter="p2p" data-i18n="filter.p2p">P2P-переводы</button>
+            <button type="button" class="pill" data-filter="personal" data-i18n="filter.personal">Личные траты</button>
+            <button type="button" class="pill" data-filter="own" data-i18n="filter.own">Свои переводы</button>
+            <button type="button" class="pill" data-filter="manual" data-i18n="filter.manual">Изменённые вручную</button>
           </div>
-          <button id="btn-clear-alert-filter" type="button" class="btn btn-ghost btn-sm hidden">Снять фильтр алерта</button>
+          <button id="btn-clear-alert-filter" type="button" class="btn btn-ghost btn-sm hidden" data-i18n="table.clearAlertFilter">Снять фильтр алерта</button>
         </div>
 
         <div class="table-scroll">
           <table class="tx-table">
             <thead>
               <tr>
-                <th>Дата</th>
-                <th>Контрагент / БИН</th>
-                <th>Назначение и причина</th>
-                <th class="num-col">Сумма</th>
-                <th>Категория операции</th>
-                <th>Режим контрагента</th>
-                <th class="reset-col" aria-label="Сброс">Сброс</th>
+                <th data-i18n="table.colDate">Дата</th>
+                <th data-i18n="table.colCounterparty">Контрагент / БИН</th>
+                <th data-i18n="table.colPurpose">Назначение и причина</th>
+                <th class="num-col" data-i18n="table.colAmount">Сумма</th>
+                <th data-i18n="table.colCategory">Категория операции</th>
+                <th data-i18n="table.colRegime">Режим контрагента</th>
+                <th class="reset-col" aria-label="Сброс" data-i18n="table.colReset" data-i18n-aria="table.colReset">Сброс</th>
               </tr>
             </thead>
             <tbody id="tx-tbody"></tbody>
@@ -313,36 +325,36 @@
         <div id="tx-pagination" class="pagination-bar hidden">
           <span id="tx-page-info" class="tabular-nums"></span>
           <div class="pagination-actions">
-            <button id="btn-prev-page" type="button" class="btn btn-ghost btn-sm">Назад</button>
-            <button id="btn-next-page" type="button" class="btn btn-ghost btn-sm">Вперёд</button>
+            <button id="btn-prev-page" type="button" class="btn btn-ghost btn-sm" data-i18n="pagination.prev">Назад</button>
+            <button id="btn-next-page" type="button" class="btn btn-ghost btn-sm" data-i18n="pagination.next">Вперёд</button>
             <button id="btn-toggle-all" type="button" class="btn btn-ghost btn-sm">Показать все</button>
           </div>
         </div>
       </section>
 
-      <section id="print-tx-section" class="card print-tx-section" aria-label="Печатный реестр рискованных и уточнённых операций">
+      <section id="print-tx-section" class="card print-tx-section" aria-label="Печатный реестр рискованных и уточнённых операций" data-i18n-aria="printTx.aria">
         <div class="section-head">
-          <h2>Реестр рискованных и уточнённых вручную операций</h2>
+          <h2 data-i18n="printTx.heading">Реестр рискованных и уточнённых вручную операций</h2>
           <span id="print-tx-summary" class="muted-label tabular-nums">—</span>
         </div>
         <table class="print-tx-table">
           <thead>
             <tr>
-              <th>Дата</th>
-              <th>Контрагент / БИН</th>
-              <th>Назначение и причина</th>
-              <th class="num-col">Сумма</th>
-              <th>Категория / Режим</th>
+              <th data-i18n="table.colDate">Дата</th>
+              <th data-i18n="table.colCounterparty">Контрагент / БИН</th>
+              <th data-i18n="table.colPurpose">Назначение и причина</th>
+              <th class="num-col" data-i18n="table.colAmount">Сумма</th>
+              <th data-i18n="printTx.colCatRegime">Категория / Режим</th>
             </tr>
           </thead>
           <tbody id="print-tx-body"></tbody>
         </table>
       </section>
 
-      <section class="card calendar-card" aria-label="Налоговый календарь РК 2026">
+      <section class="card calendar-card" aria-label="Налоговый календарь РК 2026" data-i18n-aria="cal.aria">
         <div class="section-head">
-          <h2>Налоговый календарь РК 2026–2027</h2>
-          <span class="muted-label">Ближайшие контрольные сроки с учётом праздников РК</span>
+          <h2 data-i18n="cal.heading">Налоговый календарь РК 2026–2027</h2>
+          <span class="muted-label" data-i18n="cal.subheading">Ближайшие контрольные сроки с учётом праздников РК</span>
         </div>
         <div id="calendar-list" class="calendar-grid"></div>
       </section>
@@ -351,12 +363,12 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>
+      <p data-i18n-html="footer.disclaimerHtml">
         <strong>Правовая оговорка:</strong> «НалогРадар 2026» (SalyqRadar) — инструмент управленческого мониторинга
         и раннего предупреждения рисков по нормам НК РК 2026 и Приказа МФ РК № 718. Сервис не формирует официальную
         налоговую отчётность и не заменяет консультацию сертифицированного бухгалтера.
       </p>
-      <p class="footer-meta">Все расчёты выполняются локально в памяти сервера · Лицензия MIT · Tech Orda DevShow 2026</p>
+      <p class="footer-meta" data-i18n="footer.meta">Все расчёты выполняются локально в памяти сервера · Лицензия MIT · Tech Orda DevShow 2026</p>
     </div>
   </footer>
 

@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from salyqradar.constants import (
     CATEGORY_OTHER_EXPENSE,
+    DEFAULT_LANG,
     REGIME_UNKNOWN,
     SNR_DEFAULT_RATE,
     VAT_THRESHOLD_KZT,
@@ -95,6 +96,7 @@ class AnalysisParams(SerializableMixin):
     include_unknown_b2b_in_deductions: bool = False
     tag_overrides: dict[str, str] = field(default_factory=dict)
     regime_overrides: dict[str, str] = field(default_factory=dict)
+    lang: Literal["ru", "kk"] = DEFAULT_LANG  # type: ignore[assignment]
 
 
 @dataclass

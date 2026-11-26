@@ -11,19 +11,23 @@ from salyqradar.constants import (
     CATEGORY_BUSINESS_INCOME,
     CATEGORY_MOBILE_P2P_INCOME,
     CATEGORY_REFUND_EXPENSE,
+    DEFAULT_LANG,
     VAT_FILING_WORKDAYS,
     VAT_THRESHOLD_KZT,
     VAT_THRESHOLD_MRP,
     add_workdays_kz,
 )
+from salyqradar.i18n import normalize_lang, tr
 from salyqradar.models import MonthlyTurnoverPoint, Transaction, VatTrackerResult
 
 
 def evaluate_vat_threshold(
     transactions: list[Transaction],
     reference_date: date | None = None,
+    lang: str = DEFAULT_LANG,
 ) -> VatTrackerResult:
     """Рассчитывает нарастающий оборот к порогу НДС, дату превышения и прогноз."""
+    resolved_lang = normalize_lang(lang)
     if reference_date is not None:
         target_year = reference_date.year
     elif transactions:
@@ -114,19 +118,23 @@ def evaluate_vat_threshold(
     # Определение статуса тревоги
     if is_exceeded:
         status_level = "exceeded"
-        note = (
-            f"Порог 10 000 МРП ({VAT_THRESHOLD_KZT:,.0f} ₸) превышен {exceeded_date.isoformat()}. "
-            f"Подайте заявление на учёт по НДС до {filing_deadline.isoformat()} (5 рабочих дней)."
-        ).replace(",", " ")
+        threshold_str = f"{VAT_THRESHOLD_KZT:,.0f}".replace(",", " ")
+        note = tr(
+            "vat.note_exceeded",
+            resolved_lang,
+            threshold=threshold_str,
+            exceeded_date=exceeded_date.isoformat(),
+            filing_deadline=filing_deadline.isoformat(),
+        )
     elif progress >= Decimal("90") or (days_to_threshold is not None and days_to_threshold <= 30):
         status_level = "critical"
-        note = "Критическое приближение к порогу НДС: рекомендуется подготовить переход на НДС 16%."
+        note = tr("vat.note_critical", resolved_lang)
     elif progress >= Decimal("70") or (days_to_threshold is not None and days_to_threshold <= 60):
         status_level = "warning"
-        note = "Оборот достиг зоны внимания по НДС (>= 70% или порог в пределах 60 дней)."
+        note = tr("vat.note_warning", resolved_lang)
     else:
         status_level = "ok"
-        note = "Оборот находится в безопасной зоне ниже порога НДС 10 000 МРП."
+        note = tr("vat.note_ok", resolved_lang)
 
     return VatTrackerResult(
         target_year=target_year,

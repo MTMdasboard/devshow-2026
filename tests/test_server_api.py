@@ -327,6 +327,94 @@ class ServerAPITestCase(unittest.TestCase):
             limited_server.server_close()
             limited_thread.join(timeout=3)
 
+    def test_kazakh_lang_in_demos_upload_and_recalculate_preserves_overrides(self) -> None:
+        # 1. Список демо-кейсов на казахском языке и 422 на неподдерживаемый lang
+        st_demos, demos_kk = self._json_request("GET", "/api/demos?lang=kk")
+        self.assertEqual(st_demos, 200)
+        self.assertIn("ЖШС", demos_kk["demos"][0]["title"])
+        self.assertIn("АЕК", demos_kk["demos"][1]["description"])
+
+        st_bad_lang, err_bad_lang = self._json_request("GET", "/api/demos?lang=en")
+        self.assertEqual(st_bad_lang, 422)
+        self.assertEqual(err_bad_lang["error"]["code"], 422)
+
+        # 2. Анализ демо на казахском языке (проверяем НДС, алерты, симулятор и календарь)
+        st_demo, demo_kk = self._json_request(
+            "POST",
+            "/api/analyze/demo",
+            {"demo_id": "too_vat_risk", "params": {"lang": "kk"}},
+        )
+        self.assertEqual(st_demo, 200)
+        rep_kk = demo_kk["report"]
+        self.assertEqual(rep_kk["params"]["lang"], "kk")
+        self.assertIn("АЕК", rep_kk["vat_tracker"]["note"])
+        self.assertTrue(any("286-бабы" in a["title"] for a in rep_kk["risks"]["alerts"]))
+        self.assertTrue(any("АСР" in r["regime_name"] for r in rep_kk["regime_comparison"]))
+        cal_codes = {ev["form_code"] for ev in rep_kk["calendar"]}
+        self.assertIn("ҚҚС-есеп", cal_codes)
+        self.assertIn("Ай сайын", cal_codes)
+
+        # 3. Загрузка казахскоязычного CSV с lang="kk" и проверка переключения языка с сохранением правок
+        kz_csv = "\n".join(
+            [
+                "Күні;Операция түрі;Контрагент;БСН/ЖСН;Кіріс;Шығыс;Төлем мақсаты;Валюта",
+                "10.05.2026;Түсім;ЖШС Тапсырыс;180140000222;4000000;;Шот бойынша төлем;теңге",
+                "12.05.2026;Шығыс;ЖШС Серіктес;190140000333;;1000000;Тауар жеткізу;KZT",
+                "15.05.2026;Шығыс;ЖК Арман;910101300444;;300000;Қызметтер ҚҚС-сыз;KZT",
+                "16.05.2026;Шығыс;Cloud;;500;;Жазылым;USD",
+            ]
+        ).encode("utf-8")
+        body, ctype = _encode_multipart(
+            "file",
+            "kz_upload.csv",
+            kz_csv,
+            extra_fields={"params": json.dumps({"entity_type": "too", "current_regime": "our_no_vat", "lang": "kk"})},
+        )
+        st_up, _, raw_up = self._request("POST", "/api/analyze/upload", data=body, headers={"Content-Type": ctype})
+        self.assertEqual(st_up, 200)
+        up_data = json.loads(raw_up.decode("utf-8"))
+        sid = up_data["session_id"]
+        self.assertTrue(any("USD" in w and "валютасы" in w for w in up_data["report"]["warnings"]))
+
+        unk_id = up_data["report"]["risks"]["art_286"]["unknown_transaction_ids"][0]
+        snr_id = up_data["report"]["risks"]["art_286"]["snr_transaction_ids"][0]
+
+        # Добавляем ручные правки и переключаемся на русский язык
+        st_ru, rec_ru = self._json_request(
+            "POST",
+            f"/api/sessions/{sid}/recalculate",
+            {
+                "lang": "ru",
+                "regime_overrides": {unk_id: "our"},
+                "tag_overrides": {snr_id: "b2b_expense_our"},
+            },
+        )
+        self.assertEqual(st_ru, 200)
+        self.assertEqual(rec_ru["report"]["params"]["lang"], "ru")
+        self.assertEqual(rec_ru["report"]["summary"]["manual_overrides_count"], 2)
+        self.assertIn("МРП", rec_ru["report"]["vat_tracker"]["note"])
+
+        # Возвращаемся на казахский — ручные правки обязаны сохраниться
+        st_back_kk, rec_kk = self._json_request(
+            "POST",
+            f"/api/sessions/{sid}/recalculate",
+            {"lang": "kk"},
+        )
+        self.assertEqual(st_back_kk, 200)
+        self.assertEqual(rec_kk["report"]["params"]["lang"], "kk")
+        self.assertEqual(rec_kk["report"]["summary"]["manual_overrides_count"], 2)
+        self.assertEqual(rec_kk["report"]["risks"]["art_286"]["confirmed_snr_amount_kzt"], 0.0)
+        self.assertIn("АЕК", rec_kk["report"]["vat_tracker"]["note"])
+
+        # Локализованная ошибка API при lang="kk"
+        st_err, err_kk = self._json_request(
+            "POST",
+            f"/api/sessions/{sid}/recalculate",
+            {"lang": "kk", "snr_rate": 0.2},
+        )
+        self.assertEqual(st_err, 422)
+        self.assertIn("АСР", err_kk["error"]["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

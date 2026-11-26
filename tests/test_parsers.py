@@ -220,6 +220,54 @@ class ParsersTestCase(unittest.TestCase):
             self.assertEqual(res.transactions[1].direction, "expense")
             self.assertEqual(res.transactions[1].counterparty_bin_iin, "890101300303")
 
+    def test_kazakh_csv_headers_summary_rows_and_bin_iin(self) -> None:
+        self.assertEqual(extract_bin_iin("ЖШС Алтын БСН: 180540000123"), "180540000123")
+        self.assertEqual(extract_bin_iin("Төлеуші ЖСН 900101300456"), "900101300456")
+
+        csv_text = "\n".join(
+            [
+                "Halyk Onlinebank үзіндісі",
+                "Клиент атауы: ЖШС Даму Жол;БСН 210540000777",
+                "Күні;Операция түрі;Контрагент;БСН/ЖСН;Кіріс;Шығыс;Төлем мақсаты;Құжат нөмірі;Валюта",
+                ";;;Бастапқы қалдық;500 000,00;;;;",
+                "10.06.2026;Түсім;ЖШС Тапсырыс беруші;180140000222;150 000,00;;Шот бойынша төлем;101;теңге",
+                "12.06.2026;Шығыс;ЖК Серіктес;910101300333;;80 000,00;Қызметтер ҚҚС-сыз;102;₸",
+                "13.06.2026;Шығыс;Cloud Hosting;;100.00;;Жазылым;;USD",
+                "Барлығы;;;;150 000,00;80 000,00;;;",
+                "Жиыны;;;;150 000,00;80 000,00;;;",
+                "Соңғы қалдық;;;;570 000,00;;;;",
+            ]
+        )
+        res = parse_statement(csv_text.encode("utf-8-sig"), filename="kz_statement.csv")
+        self.assertEqual(res.detected_bank, "halyk")
+        self.assertEqual(res.account_holder, "ЖШС Даму Жол")
+        self.assertEqual(res.account_holder_bin, "210540000777")
+        self.assertEqual(len(res.transactions), 3)
+        self.assertEqual(res.transactions[0].direction, "income")
+        self.assertEqual(res.transactions[0].currency, "KZT")
+        self.assertEqual(res.transactions[0].counterparty_bin_iin, "180140000222")
+        self.assertEqual(res.transactions[1].direction, "expense")
+        self.assertEqual(res.transactions[1].amount, Decimal("80000.00"))
+        self.assertEqual(res.transactions[2].currency, "USD")
+        self.assertTrue(any("USD" in w for w in res.warnings))
+
+    def test_kazakh_single_amount_and_sender_receiver_columns(self) -> None:
+        csv_text = "\n".join(
+            [
+                "Операция күні;Операция түрі;Жіберуші;Алушы;Сомасы;Төлем мақсаты",
+                "15.07.2026;Түсім;ЖШС Сатып алушы;ЖК Біз;250 000,00;Тауар үшін төлем",
+                "16.07.2026;Шығыс;ЖК Біз;ЖШС Жеткізуші;95 000,00;Жеткізу ақысы ЭШФ",
+            ]
+        )
+        res = parse_statement(csv_text.encode("utf-8"), filename="kz_single.csv")
+        self.assertEqual(len(res.transactions), 2)
+        self.assertEqual(res.transactions[0].direction, "income")
+        self.assertEqual(res.transactions[0].counterparty_name, "ЖШС Сатып алушы")
+        self.assertEqual(res.transactions[0].amount, Decimal("250000.00"))
+        self.assertEqual(res.transactions[1].direction, "expense")
+        self.assertEqual(res.transactions[1].counterparty_name, "ЖШС Жеткізуші")
+        self.assertEqual(res.transactions[1].amount, Decimal("95000.00"))
+
 
 if __name__ == "__main__":
     unittest.main()

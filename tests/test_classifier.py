@@ -109,6 +109,43 @@ class ClassifierTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             classify_transactions(self._sample_txs(), regime_overrides={"tx_0008": "bad_regime"})
 
+    def test_kazakh_markers_and_kk_reasons(self) -> None:
+        d = date(2026, 8, 10)
+        txs = [
+            Transaction(id="tx_k01", date=d, amount=Decimal("300000"), direction="income", counterparty_name="ЖШС Клиент", purpose="Шот бойынша төлем"),
+            Transaction(id="tx_k02", date=d, amount=Decimal("12000"), direction="income", counterparty_name="Ахметов С.", raw_category="Мобильді аударым", purpose="Жеке тұлғадан аударым"),
+            Transaction(id="tx_k03", date=d, amount=Decimal("500000"), direction="income", counterparty_name="ЖШС Бизнес", purpose="Өз шоттары арасындағы аударым, меншікті қаражат"),
+            Transaction(id="tx_k04", date=d, amount=Decimal("40000"), direction="income", counterparty_name="ЖШС Жеткізуші", purpose="Артық төлемді қайтару"),
+            Transaction(id="tx_k05", date=d, amount=Decimal("20000"), direction="expense", counterparty_name="Серіков Б.", purpose="Сатып алушыға қайтару"),
+            Transaction(id="tx_k06", date=d, amount=Decimal("250000"), direction="expense", counterparty_name="ЖШС Логистика", counterparty_bin_iin="180140000222", purpose="Қызметтер ҚҚС-пен, ЭШФ № 14"),
+            Transaction(id="tx_k07", date=d, amount=Decimal("110000"), direction="expense", counterparty_name="ЖК Арман", counterparty_bin_iin="900101300333", purpose="Қызметтер ҚҚС-сыз"),
+            Transaction(id="tx_k08", date=d, amount=Decimal("85000"), direction="expense", counterparty_name="ШҚ Береке", counterparty_bin_iin="150440000999", purpose="Оңайлатылған декларация АСР бойынша тауар"),
+            Transaction(id="tx_k09", date=d, amount=Decimal("180000"), direction="expense", counterparty_name="ЖШС Сервис", counterparty_bin_iin="190540000444", purpose="Жеткізу шарты бойынша төлем"),
+            Transaction(id="tx_k10", date=d, amount=Decimal("420000"), direction="expense", counterparty_name="Тізілім", purpose="Жалақы, МЗЖ, ЖМЗЖ, ӘА, МӘМС, ЖТС және КТС төлеу"),
+            Transaction(id="tx_k11", date=d, amount=Decimal("2500"), direction="expense", counterparty_name="Банк", purpose="Банк комиссиясы және шотқа қызмет көрсету"),
+            Transaction(id="tx_k12", date=d, amount=Decimal("18000"), direction="expense", counterparty_name="Дүкен", purpose="Жеке шығындар және жеке қажеттіліктер"),
+        ]
+        classified = classify_transactions(txs, lang="kk")
+        by_id = {t.id: t for t in classified}
+
+        self.assertEqual(by_id["tx_k01"].category, CATEGORY_BUSINESS_INCOME)
+        self.assertEqual(by_id["tx_k02"].category, CATEGORY_MOBILE_P2P_INCOME)
+        self.assertEqual(by_id["tx_k03"].category, CATEGORY_OWN_TRANSFER)
+        self.assertEqual(by_id["tx_k04"].category, CATEGORY_REFUND_INCOME)
+        self.assertEqual(by_id["tx_k05"].category, CATEGORY_REFUND_EXPENSE)
+        self.assertEqual(by_id["tx_k06"].category, CATEGORY_B2B_EXPENSE_OUR)
+        self.assertEqual(by_id["tx_k07"].category, CATEGORY_B2B_EXPENSE_SNR)
+        self.assertEqual(by_id["tx_k08"].category, CATEGORY_B2B_EXPENSE_SNR)
+        self.assertEqual(by_id["tx_k09"].category, CATEGORY_B2B_EXPENSE_UNKNOWN)
+        self.assertEqual(by_id["tx_k10"].category, CATEGORY_PAYROLL_TAX_EXPENSE)
+        self.assertEqual(by_id["tx_k11"].category, CATEGORY_BANK_FEE)
+        self.assertEqual(by_id["tx_k12"].category, CATEGORY_PERSONAL_EXPENSE)
+
+        self.assertIn("ҚҚС / ЖБР", by_id["tx_k06"].reason)
+        self.assertIn("АСР", by_id["tx_k07"].reason)
+        self.assertIn("286-бабы", by_id["tx_k09"].reason)
+        self.assertIn("Жалақы", by_id["tx_k10"].reason)
+
 
 if __name__ == "__main__":
     unittest.main()

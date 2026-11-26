@@ -28,11 +28,12 @@ from salyqradar.constants import (
     VAT_RATE,
     VAT_THRESHOLD_KZT,
 )
+from salyqradar.i18n import normalize_lang, tr
 from salyqradar.models import AnalysisParams, RegimeSimulation, Transaction
 from salyqradar.parsers.common import parse_amount
 
 _EXPLICIT_VAT_RE = re.compile(
-    r"(?:сумма\s+)?ндс(?:\s*\d{1,2}\s*%)?\s*(?:[:\-=]\s*|\s+(?=\d[\d\s\xa0.,]*\s*(?:₸|тг|тенге|kzt)))(\d[\d\s\xa0.,]*)(?!\s*%)",
+    r"(?:сумма\s+)?(?:ндс|ққс)(?:\s*\d{1,2}\s*%)?\s*(?:[:\-=]\s*|\s+(?=\d[\d\s\xa0.,]*\s*(?:₸|тг|тенге|теңге|kzt)))(\d[\d\s\xa0.,]*)(?!\s*%)",
     re.IGNORECASE,
 )
 
@@ -82,12 +83,13 @@ def simulate_regimes(
     params: AnalysisParams,
 ) -> list[RegimeSimulation]:
     """Моделирует налоговую нагрузку на реальных цифрах выписки для 3 режимов РК 2026."""
+    lang = normalize_lang(params.lang)
     if params.snr_rate < SNR_MIN_RATE or params.snr_rate > SNR_MAX_RATE:
         raise ValueError(
-            f"Ставка СНР должна быть в диапазоне от {SNR_MIN_RATE} до {SNR_MAX_RATE} (получено: {params.snr_rate})."
+            tr("sim.err_snr_range", lang, min_rate=SNR_MIN_RATE, max_rate=SNR_MAX_RATE, actual=params.snr_rate)
         )
     if params.vat_mode not in {"included", "added"}:
-        raise ValueError(f"Неподдерживаемый режим НДС: {params.vat_mode}")
+        raise ValueError(tr("sim.err_vat_mode", lang, vat_mode=params.vat_mode))
 
     gross_business = sum(
         (tx.amount for tx in transactions if tx.category in {CATEGORY_BUSINESS_INCOME, CATEGORY_MOBILE_P2P_INCOME}),
@@ -129,13 +131,9 @@ def simulate_regimes(
     snr_rate_pct = params.snr_rate * Decimal("100")
     snr_sim = RegimeSimulation(
         regime_code="snr",
-        regime_name=f"СНР упрощённая декларация ({snr_rate_pct:.1f}%)",
+        regime_name=tr("sim.snr_name", lang, rate=f"{snr_rate_pct:.1f}"),
         is_available=snr_available,
-        availability_note=(
-            "Режим доступен (в пределах годового лимита 600 000 МРП / 2,595 млрд ₸)."
-            if snr_available
-            else "Лимит СНР 600 000 МРП (2 595 000 000 ₸) превышен."
-        ),
+        availability_note=tr("sim.snr_avail_ok" if snr_available else "sim.snr_avail_exceeded", lang),
         revenue_base_kzt=net_revenue,
         deductible_expenses_kzt=Decimal("0"),
         non_deductible_snr_kzt=Decimal("0"),
@@ -150,8 +148,8 @@ def simulate_regimes(
         is_recommended=False,
         ip_self_social_reference_kzt=ip_social_ref,
         assumptions=[
-            "Освобождение от НДС и социального налога сохранено.",
-            "Предупреждение для B2B: клиенты на ОУР не смогут отнести покупки у вас на вычет по ст. 286 НК РК.",
+            tr("sim.snr_assumption_1", lang),
+            tr("sim.snr_assumption_2", lang),
         ],
     )
 
@@ -159,16 +157,12 @@ def simulate_regimes(
     our_no_vat_available = net_revenue <= VAT_THRESHOLD_KZT
     our_no_vat_profit = max(Decimal("0"), net_revenue - deductible_expenses)
     our_no_vat_tax = calculate_our_income_tax(our_no_vat_profit, params.entity_type)
-    income_tax_label = "КПН 20%" if params.entity_type == "too" else "прогрессивный ИПН 10%/15%"
+    income_tax_label = tr("sim.income_tax_too" if params.entity_type == "too" else "sim.income_tax_ip", lang)
     our_no_vat_sim = RegimeSimulation(
         regime_code="our_no_vat",
-        regime_name=f"ОУР без НДС ({income_tax_label})",
+        regime_name=tr("sim.our_no_vat_name", lang, income_tax_label=income_tax_label),
         is_available=our_no_vat_available,
-        availability_note=(
-            "Режим доступен (оборот в пределах порога НДС 10 000 МРП / 43,25 млн ₸)."
-            if our_no_vat_available
-            else "Режим недоступен: оборот превысил порог НДС 43 250 000 ₸ — требуется постановка на НДС."
-        ),
+        availability_note=tr("sim.our_no_vat_avail_ok" if our_no_vat_available else "sim.our_no_vat_avail_exceeded", lang),
         revenue_base_kzt=net_revenue,
         deductible_expenses_kzt=deductible_expenses,
         non_deductible_snr_kzt=non_deductible_snr,
@@ -183,11 +177,12 @@ def simulate_regimes(
         is_recommended=False,
         ip_self_social_reference_kzt=ip_social_ref,
         assumptions=[
-            "Закупки у контрагентов на СНР исключены из вычетов по ст. 286 НК РК.",
-            (
-                "Неподтверждённые B2B-расходы консервативно не включены в вычеты до подтверждения ОУР."
+            tr("sim.our_no_vat_assumption_snr", lang),
+            tr(
+                "sim.our_no_vat_assumption_unk_excluded"
                 if not params.include_unknown_b2b_in_deductions
-                else "Неподтверждённые B2B-расходы условно включены в вычеты."
+                else "sim.our_no_vat_assumption_unk_included",
+                lang,
             ),
         ],
     )
@@ -196,11 +191,11 @@ def simulate_regimes(
     if params.vat_mode == "included":
         revenue_ex_vat = net_revenue / (Decimal("1") + VAT_RATE)
         output_vat = net_revenue - revenue_ex_vat
-        vat_mode_note = "Модель «в том числе НДС» (16/116 от текущей выручки без повышения цен клиентам)."
+        vat_mode_note = tr("sim.vat_mode_included", lang)
     else:
         revenue_ex_vat = net_revenue
         output_vat = net_revenue * VAT_RATE
-        vat_mode_note = "Модель «НДС 16% сверху» к текущей выручке."
+        vat_mode_note = tr("sim.vat_mode_added", lang)
 
     our_b2b_txs = [tx for tx in transactions if tx.category == CATEGORY_B2B_EXPENSE_OUR]
     raw_input_vat = sum((_estimate_input_vat_for_our_expense(tx) for tx in our_b2b_txs), Decimal("0"))
@@ -219,7 +214,9 @@ def simulate_regimes(
             is_our_supplier_refund = (
                 (r_tx.counterparty_bin_iin and r_tx.counterparty_bin_iin in our_bins)
                 or "ндс" in purpose_low
+                or "ққс" in purpose_low
                 or "эсф" in purpose_low
+                or "эшф" in purpose_low
             )
             if is_our_supplier_refund:
                 vat_refund_adjustment += _estimate_input_vat_for_our_expense(r_tx)
@@ -239,16 +236,16 @@ def simulate_regimes(
 
     our_vat_assumptions = [
         vat_mode_note,
-        "Зачётный НДС (16/116) учтён только по подтверждённым ОУР-закупкам (при наличии ЭСФ).",
+        tr("sim.our_vat_assumption_credit", lang),
     ]
     if vat_refund_adjustment > 0:
-        our_vat_assumptions.append("Зачётный НДС скорректирован на возвраты от поставщиков.")
+        our_vat_assumptions.append(tr("sim.our_vat_assumption_refund", lang))
 
     our_vat_sim = RegimeSimulation(
         regime_code="our_vat",
-        regime_name=f"ОУР с НДС 16% ({income_tax_label} + НДС)",
+        regime_name=tr("sim.our_vat_name", lang, income_tax_label=income_tax_label),
         is_available=True,
-        availability_note="Режим доступен без верхнего лимита по обороту.",
+        availability_note=tr("sim.our_vat_avail_ok", lang),
         revenue_base_kzt=revenue_ex_vat,
         deductible_expenses_kzt=deductible_ex_vat,
         non_deductible_snr_kzt=non_deductible_snr,

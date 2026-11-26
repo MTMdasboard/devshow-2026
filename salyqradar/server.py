@@ -20,16 +20,19 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from salyqradar import AnalysisParams, ParseResult, analyze_statement, parse_statement
 from salyqradar.constants import (
+    DEFAULT_LANG,
     SNR_DEFAULT_RATE,
     SNR_MAX_RATE,
     SNR_MIN_RATE,
+    SUPPORTED_LANGS,
     VALID_CATEGORIES,
     VALID_COUNTERPARTY_REGIMES,
 )
+from salyqradar.i18n import tr
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEMO_DIR = PROJECT_ROOT / "demo_data"
@@ -69,13 +72,15 @@ class DemoCase:
     source_format: str
     default_params: dict[str, Any]
 
-    def to_public_dict(self) -> dict[str, Any]:
+    def to_public_dict(self, lang: str = DEFAULT_LANG) -> dict[str, Any]:
         """Возвращает публичное описание демо-кейса для GET /api/demos."""
+        title = tr(f"demo.{self.demo_id}.title", lang) if lang == "kk" else self.title
+        description = tr(f"demo.{self.demo_id}.desc", lang) if lang == "kk" else self.description
         return {
             "id": self.demo_id,
             "filename": self.filename,
-            "title": self.title,
-            "description": self.description,
+            "title": title,
+            "description": description,
             "format": self.source_format,
             "default_params": dict(self.default_params),
         }
@@ -240,21 +245,21 @@ def _parse_int_env(name: str, default: int, minimum: int = 1) -> int:
     return parsed if parsed >= minimum else default
 
 
-def _parse_snr_rate(raw_value: Any) -> Decimal:
+def _parse_snr_rate(raw_value: Any, lang: str = DEFAULT_LANG) -> Decimal:
     """Преобразует и проверяет ставку СНР в диапазоне [0.02, 0.06]."""
     if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float, str, Decimal)):
-        raise APIError(400, "bad_request", "Поле snr_rate должно быть числом от 0.02 до 0.06.")
+        raise APIError(400, "bad_request", tr("api.err_snr_type", lang))
     try:
         rate = Decimal(str(raw_value).strip())
     except InvalidOperation as exc:
-        raise APIError(400, "bad_request", "Некорректный числовой формат поля snr_rate.") from exc
+        raise APIError(400, "bad_request", tr("api.err_snr_format", lang)) from exc
     if not rate.is_finite():
-        raise APIError(422, "unprocessable_entity", "Ставка СНР должна быть конечным числом.")
+        raise APIError(422, "unprocessable_entity", tr("api.err_snr_finite", lang))
     if rate < SNR_MIN_RATE or rate > SNR_MAX_RATE:
         raise APIError(
             422,
             "unprocessable_entity",
-            f"Ставка СНР должна быть в диапазоне от {SNR_MIN_RATE} (2%) до {SNR_MAX_RATE} (6%).",
+            tr("api.err_snr_range", lang, min_rate=SNR_MIN_RATE, max_rate=SNR_MAX_RATE),
         )
     return rate
 
@@ -264,80 +269,93 @@ def _parse_overrides_map(
     field_name: str,
     allowed_values: frozenset[str],
     value_label: str,
+    lang: str = DEFAULT_LANG,
 ) -> dict[str, str]:
     """Разбирает и валидирует словарь ручных переопределений (null/'' удаляют ключ)."""
     if not isinstance(raw_value, dict):
-        raise APIError(400, "bad_request", f"Поле {field_name} должно быть JSON-объектом.")
+        raise APIError(400, "bad_request", tr("api.err_overrides_dict", lang, field_name=field_name))
     cleaned: dict[str, str] = {}
     for raw_key, raw_val in raw_value.items():
         if not isinstance(raw_key, str) or not raw_key.strip():
-            raise APIError(400, "bad_request", f"Ключи в {field_name} должны быть непустыми строками.")
+            raise APIError(400, "bad_request", tr("api.err_overrides_key", lang, field_name=field_name))
         if raw_val is None or raw_val == "":
             continue
         if not isinstance(raw_val, str):
-            raise APIError(400, "bad_request", f"Значение в {field_name} для '{raw_key}' должно быть строкой.")
+            raise APIError(400, "bad_request", tr("api.err_overrides_val_type", lang, field_name=field_name, raw_key=raw_key))
         if raw_val not in allowed_values:
             raise APIError(
                 422,
                 "unprocessable_entity",
-                f"Недопустимое значение {value_label} '{raw_val}' для '{raw_key}'.",
+                tr("api.err_overrides_val_invalid", lang, value_label=value_label, raw_val=raw_val, raw_key=raw_key),
             )
         cleaned[raw_key.strip()] = raw_val
+    return cleaned
+
+
+def _resolve_lang_value(raw_lang: Any, fallback_lang: str = DEFAULT_LANG) -> str:
+    """Проверяет и нормализует значение поля lang с выбросом APIError при ошибке."""
+    if not isinstance(raw_lang, str):
+        raise APIError(400, "bad_request", tr("api.err_lang_type", fallback_lang))
+    cleaned = raw_lang.strip().lower()
+    if cleaned not in SUPPORTED_LANGS:
+        raise APIError(422, "unprocessable_entity", tr("api.err_lang_value", fallback_lang))
     return cleaned
 
 
 def parse_analysis_params(
     payload: Any,
     base: AnalysisParams | None = None,
+    lang_hint: str | None = None,
 ) -> AnalysisParams:
     """Валидирует JSON-параметры расчёта и объединяет их с базовыми значениями."""
-    if payload is None:
-        return base or AnalysisParams()
-    if not isinstance(payload, dict):
-        raise APIError(400, "bad_request", "Параметры расчёта (params) должны быть JSON-объектом.")
-
     current = base or AnalysisParams()
+    default_lang = _resolve_lang_value(lang_hint, current.lang) if lang_hint is not None else current.lang
+
+    if payload is None:
+        return replace(current, lang=default_lang) if default_lang != current.lang else current
+    if not isinstance(payload, dict):
+        raise APIError(400, "bad_request", tr("api.err_params_dict", default_lang))
+
+    lang = default_lang
+    if "lang" in payload:
+        lang = _resolve_lang_value(payload["lang"], default_lang)
 
     entity_type = current.entity_type
     if "entity_type" in payload:
         raw_entity = payload["entity_type"]
         if not isinstance(raw_entity, str):
-            raise APIError(400, "bad_request", "Поле entity_type должно быть строкой ('ip' или 'too').")
+            raise APIError(400, "bad_request", tr("api.err_entity_type_str", lang))
         if raw_entity not in _VALID_ENTITY_TYPES:
-            raise APIError(422, "unprocessable_entity", "Допустимые значения entity_type: 'ip' или 'too'.")
+            raise APIError(422, "unprocessable_entity", tr("api.err_entity_type_val", lang))
         entity_type = raw_entity  # type: ignore[assignment]
 
     current_regime = current.current_regime
     if "current_regime" in payload:
         raw_regime = payload["current_regime"]
         if not isinstance(raw_regime, str):
-            raise APIError(400, "bad_request", "Поле current_regime должно быть строкой.")
+            raise APIError(400, "bad_request", tr("api.err_current_regime_str", lang))
         if raw_regime not in _VALID_REGIMES:
-            raise APIError(
-                422,
-                "unprocessable_entity",
-                "Допустимые значения current_regime: 'snr', 'our_no_vat', 'our_vat'.",
-            )
+            raise APIError(422, "unprocessable_entity", tr("api.err_current_regime_val", lang))
         current_regime = raw_regime  # type: ignore[assignment]
 
     snr_rate = current.snr_rate
     if "snr_rate" in payload:
-        snr_rate = _parse_snr_rate(payload["snr_rate"])
+        snr_rate = _parse_snr_rate(payload["snr_rate"], lang=lang)
 
     vat_mode = current.vat_mode
     if "vat_mode" in payload:
         raw_vat = payload["vat_mode"]
         if not isinstance(raw_vat, str):
-            raise APIError(400, "bad_request", "Поле vat_mode должно быть строкой ('included' или 'added').")
+            raise APIError(400, "bad_request", tr("api.err_vat_mode_str", lang))
         if raw_vat not in _VALID_VAT_MODES:
-            raise APIError(422, "unprocessable_entity", "Допустимые значения vat_mode: 'included' или 'added'.")
+            raise APIError(422, "unprocessable_entity", tr("api.err_vat_mode_val", lang))
         vat_mode = raw_vat  # type: ignore[assignment]
 
     include_unknown = current.include_unknown_b2b_in_deductions
     if "include_unknown_b2b_in_deductions" in payload:
         raw_flag = payload["include_unknown_b2b_in_deductions"]
         if not isinstance(raw_flag, bool):
-            raise APIError(400, "bad_request", "Поле include_unknown_b2b_in_deductions должно быть boolean.")
+            raise APIError(400, "bad_request", tr("api.err_include_unknown_bool", lang))
         include_unknown = raw_flag
 
     reference_date = current.reference_date
@@ -349,13 +367,9 @@ def parse_analysis_params(
             try:
                 reference_date = date.fromisoformat(raw_date.strip())
             except ValueError as exc:
-                raise APIError(
-                    422,
-                    "unprocessable_entity",
-                    "Поле reference_date должно быть датой в формате ГГГГ-ММ-ДД.",
-                ) from exc
+                raise APIError(422, "unprocessable_entity", tr("api.err_ref_date_format", lang)) from exc
         else:
-            raise APIError(400, "bad_request", "Поле reference_date должно быть строкой ГГГГ-ММ-ДД или null.")
+            raise APIError(400, "bad_request", tr("api.err_ref_date_type", lang))
 
     tag_overrides = dict(current.tag_overrides)
     if "tag_overrides" in payload:
@@ -363,7 +377,8 @@ def parse_analysis_params(
             payload["tag_overrides"],
             "tag_overrides",
             VALID_CATEGORIES,
-            "категории",
+            tr("api.label_category", lang),
+            lang=lang,
         )
 
     regime_overrides = dict(current.regime_overrides)
@@ -372,7 +387,8 @@ def parse_analysis_params(
             payload["regime_overrides"],
             "regime_overrides",
             VALID_COUNTERPARTY_REGIMES,
-            "режима контрагента",
+            tr("api.label_regime", lang),
+            lang=lang,
         )
 
     return replace(
@@ -385,6 +401,7 @@ def parse_analysis_params(
         include_unknown_b2b_in_deductions=include_unknown,
         tag_overrides=tag_overrides,
         regime_overrides=regime_overrides,
+        lang=lang,  # type: ignore[arg-type]
     )
 
 
@@ -403,19 +420,19 @@ def _build_session_response(session: AnalysisSession) -> dict[str, Any]:
     }
 
 
-def _parse_multipart_form(content_type: str, body: bytes) -> tuple[str | None, bytes | None, str | None]:
+def _parse_multipart_form(
+    content_type: str,
+    body: bytes,
+    lang: str = DEFAULT_LANG,
+) -> tuple[str | None, bytes | None, str | None]:
     """Разбирает multipart/form-data через email.parser.BytesParser (совместимо с Python 3.10–3.14)."""
     if not content_type.lower().startswith("multipart/form-data"):
-        raise APIError(
-            400,
-            "bad_request",
-            "Ожидается запрос формата multipart/form-data с файлом выписки в поле 'file'.",
-        )
+        raise APIError(400, "bad_request", tr("api.err_multipart_expected", lang))
 
     raw_message = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1", errors="ignore") + body
     msg = email.parser.BytesParser(policy=email.policy.default).parsebytes(raw_message)
     if not msg.is_multipart():
-        raise APIError(400, "bad_request", "Некорректная структура multipart/form-data запроса.")
+        raise APIError(400, "bad_request", tr("api.err_multipart_invalid", lang))
 
     filename: str | None = None
     file_bytes: bytes | None = None
@@ -503,16 +520,25 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
             },
         )
 
-    def _read_body_bytes(self, max_allowed_bytes: int) -> bytes:
+    def _get_query_lang(self, strict: bool = True) -> str:
+        query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+        if "lang" not in query or not query["lang"]:
+            return DEFAULT_LANG
+        raw_lang = query["lang"][0]
+        if not strict:
+            return raw_lang.strip().lower() if raw_lang.strip().lower() in SUPPORTED_LANGS else DEFAULT_LANG
+        return _resolve_lang_value(raw_lang, DEFAULT_LANG)
+
+    def _read_body_bytes(self, max_allowed_bytes: int, lang: str = DEFAULT_LANG) -> bytes:
         raw_len = self.headers.get("Content-Length")
         if raw_len is None:
-            raise APIError(400, "bad_request", "Отсутствует обязательный заголовок Content-Length.")
+            raise APIError(400, "bad_request", tr("api.err_content_length_missing", lang))
         try:
             content_length = int(raw_len.strip())
         except ValueError as exc:
-            raise APIError(400, "bad_request", "Некорректное значение заголовка Content-Length.") from exc
+            raise APIError(400, "bad_request", tr("api.err_content_length_invalid", lang)) from exc
         if content_length < 0:
-            raise APIError(400, "bad_request", "Отрицательный размер тела запроса не допускается.")
+            raise APIError(400, "bad_request", tr("api.err_content_length_negative", lang))
 
         if content_length > max_allowed_bytes:
             # Дочитываем умеренное превышение, чтобы клиент корректно получил JSON-ответ 413
@@ -527,28 +553,28 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
             raise APIError(
                 413,
                 "payload_too_large",
-                f"Размер загружаемого файла превышает допустимый предел ({limit_mb:.2f} МБ).",
+                tr("api.err_payload_too_large", lang, limit_mb=f"{limit_mb:.2f}"),
             )
 
         return self.rfile.read(content_length)
 
-    def _read_json_body(self) -> dict[str, Any]:
-        body = self._read_body_bytes(max_allowed_bytes=1_048_576)
+    def _read_json_body(self, lang: str = DEFAULT_LANG) -> dict[str, Any]:
+        body = self._read_body_bytes(max_allowed_bytes=1_048_576, lang=lang)
         if not body.strip():
             return {}
         try:
             parsed = json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise APIError(400, "bad_request", "Тело запроса должно содержать корректный JSON в кодировке UTF-8.") from exc
+            raise APIError(400, "bad_request", tr("api.err_json_utf8", lang)) from exc
         if not isinstance(parsed, dict):
-            raise APIError(400, "bad_request", "Корневой элемент JSON-запроса должен быть объектом.")
+            raise APIError(400, "bad_request", tr("api.err_json_object", lang))
         return parsed
 
-    def _serve_static_file(self, rel_path: str) -> None:
+    def _serve_static_file(self, rel_path: str, lang: str = DEFAULT_LANG) -> None:
         web_root = self.app_server.web_dir.resolve()
         clean_rel = unquote(rel_path).lstrip("/")
         if not clean_rel or "\\" in clean_rel:
-            raise APIError(404, "not_found", "Статический файл не найден.")
+            raise APIError(404, "not_found", tr("api.err_static_not_found", lang))
         candidate = (web_root / clean_rel).resolve()
         try:
             is_inside = candidate.is_relative_to(web_root)
@@ -556,7 +582,7 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
             is_inside = str(candidate).startswith(str(web_root))
 
         if not is_inside or not candidate.is_file():
-            raise APIError(404, "not_found", "Запрашиваемый файл веб-интерфейса не найден.")
+            raise APIError(404, "not_found", tr("api.err_web_file_not_found", lang))
 
         mime_type, _ = mimetypes.guess_type(str(candidate))
         if candidate.suffix == ".css":
@@ -571,7 +597,8 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
         self._send_bytes(HTTPStatus.OK, content_type, candidate.read_bytes())
 
     def do_GET(self) -> None:
-        path = urlparse(self.path).path
+        parsed_url = urlparse(self.path)
+        path = parsed_url.path
         try:
             if path == "/":
                 self._serve_static_file("index.html")
@@ -580,11 +607,12 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
                 self._serve_static_file(path[len("/static/") :])
                 return
             if path == "/api/health":
+                lang = self._get_query_lang(strict=True)
                 self._send_json(
                     HTTPStatus.OK,
                     {
                         "status": "ok",
-                        "service": "НалогРадар 2026 (SalyqRadar)",
+                        "service": tr("api.service_name", lang),
                         "version": "0.2.0",
                         "active_sessions": self.app_server.session_store.count(),
                         "max_sessions": self.app_server.session_store.max_sessions,
@@ -593,8 +621,9 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
                 )
                 return
             if path == "/api/demos":
+                lang = self._get_query_lang(strict=True)
                 demos = [
-                    case.to_public_dict()
+                    case.to_public_dict(lang=lang)
                     for case in DEMO_CASES
                     if (self.app_server.demo_dir / case.filename).is_file()
                 ]
@@ -603,17 +632,31 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
             if path.startswith("/api/sessions/"):
                 parts = path.strip("/").split("/")
                 if len(parts) == 3 and parts[0] == "api" and parts[1] == "sessions":
+                    query_has_lang = "lang" in parse_qs(parsed_url.query, keep_blank_values=True)
+                    lang = self._get_query_lang(strict=True) if query_has_lang else DEFAULT_LANG
                     session_id = parts[2]
                     session = self.app_server.session_store.get(session_id)
                     if session is None:
-                        raise APIError(404, "not_found", "Сессия анализа не найдена или была удалена по лимиту памяти.")
-                    self._send_json(HTTPStatus.OK, _build_session_response(session))
+                        raise APIError(404, "not_found", tr("api.err_session_not_found", lang))
+                    if query_has_lang and lang != session.params.lang:
+                        view_session = AnalysisSession(
+                            session_id=session.session_id,
+                            source_name=session.source_name,
+                            demo_id=session.demo_id,
+                            parse_result=session.parse_result,
+                            params=replace(session.params, lang=lang),  # type: ignore[arg-type]
+                        )
+                        self._send_json(HTTPStatus.OK, _build_session_response(view_session))
+                    else:
+                        self._send_json(HTTPStatus.OK, _build_session_response(session))
                     return
-            raise APIError(404, "not_found", "Запрошенный маршрут не найден.")
+            lang = self._get_query_lang(strict=False)
+            raise APIError(404, "not_found", tr("api.err_route_not_found", lang))
         except APIError as err:
             self._send_error_json(err)
         except Exception:
-            self._send_error_json(APIError(500, "internal_error", "Внутренняя ошибка сервера при обработке запроса."))
+            lang = self._get_query_lang(strict=False)
+            self._send_error_json(APIError(500, "internal_error", tr("api.err_internal_get", lang)))
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
@@ -629,34 +672,49 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
                 if len(parts) == 4 and parts[0] == "api" and parts[1] == "sessions" and parts[3] == "recalculate":
                     self._handle_recalculate(parts[2])
                     return
-            raise APIError(404, "not_found", "Запрошенный маршрут API не найден.")
+            lang = self._get_query_lang(strict=False)
+            raise APIError(404, "not_found", tr("api.err_api_route_not_found", lang))
         except APIError as err:
             self._send_error_json(err)
         except Exception:
-            self._send_error_json(APIError(500, "internal_error", "Внутренняя ошибка сервера при расчёте отчёта."))
+            lang = self._get_query_lang(strict=False)
+            self._send_error_json(APIError(500, "internal_error", tr("api.err_internal_post", lang)))
 
     def _handle_analyze_demo(self) -> None:
-        payload = self._read_json_body()
+        query_lang = self._get_query_lang(strict=True)
+        payload = self._read_json_body(lang=query_lang)
+        top_lang = payload.get("lang")
+        lang_hint = _resolve_lang_value(top_lang, query_lang) if top_lang is not None else query_lang
+
+        params_payload = payload.get("params")
+        # Сначала валидируем params, чтобы определить язык ошибок для demo_id
+        lang = lang_hint
+        if isinstance(params_payload, dict) and "lang" in params_payload:
+            lang = _resolve_lang_value(params_payload["lang"], lang_hint)
+
         demo_id = payload.get("demo_id")
         if not isinstance(demo_id, str) or not demo_id.strip():
-            raise APIError(400, "bad_request", "Не указан обязательный строковый параметр demo_id.")
+            raise APIError(400, "bad_request", tr("api.err_demo_id_missing", lang))
 
         case = _DEMO_MAP.get(demo_id.strip())
         if case is None:
-            raise APIError(404, "not_found", f"Демо-выписка '{demo_id}' не найдена.")
+            raise APIError(404, "not_found", tr("api.err_demo_not_found", lang, demo_id=demo_id))
 
         demo_file = self.app_server.demo_dir / case.filename
         if not demo_file.is_file():
-            raise APIError(404, "not_found", f"Файл демо-выписки '{case.filename}' отсутствует на сервере.")
+            raise APIError(404, "not_found", tr("api.err_demo_file_missing", lang, filename=case.filename))
 
-        default_params = parse_analysis_params(case.default_params)
-        params_payload = payload.get("params")
-        params = parse_analysis_params(params_payload, base=default_params) if params_payload is not None else default_params
+        default_params = parse_analysis_params(case.default_params, lang_hint=lang_hint)
+        params = (
+            parse_analysis_params(params_payload, base=default_params, lang_hint=lang_hint)
+            if params_payload is not None
+            else default_params
+        )
 
         try:
             parse_result = parse_statement(demo_file)
         except (ValueError, ET.ParseError, zipfile.BadZipFile, UnicodeError) as exc:
-            raise APIError(422, "unprocessable_entity", f"Не удалось разобрать демо-выписку: {exc}") from exc
+            raise APIError(422, "unprocessable_entity", tr("api.err_demo_parse", params.lang, exc=exc)) from exc
 
         session = self.app_server.session_store.create(
             source_name=case.filename,
@@ -667,50 +725,48 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, _build_session_response(session))
 
     def _handle_analyze_upload(self) -> None:
+        query_lang = self._get_query_lang(strict=True)
         content_type = self.headers.get("Content-Type", "")
         max_body = self.app_server.max_upload_bytes + _MULTIPART_HEADER_OVERHEAD_BYTES
-        body = self._read_body_bytes(max_allowed_bytes=max_body)
+        body = self._read_body_bytes(max_allowed_bytes=max_body, lang=query_lang)
 
-        filename, file_bytes, params_text = _parse_multipart_form(content_type, body)
+        filename, file_bytes, params_text = _parse_multipart_form(content_type, body, lang=query_lang)
+
+        params_payload: Any = None
+        effective_lang = query_lang
+        if params_text is not None and params_text.strip():
+            try:
+                params_payload = json.loads(params_text)
+            except json.JSONDecodeError as exc:
+                raise APIError(400, "bad_request", tr("api.err_params_json", query_lang)) from exc
+            if isinstance(params_payload, dict) and "lang" in params_payload:
+                effective_lang = _resolve_lang_value(params_payload["lang"], query_lang)
+
         if file_bytes is None or filename is None:
-            raise APIError(400, "bad_request", "В запросе отсутствует файл выписки (поле 'file').")
+            raise APIError(400, "bad_request", tr("api.err_file_missing", effective_lang))
         if len(file_bytes) == 0:
-            raise APIError(400, "bad_request", "Загруженный файл пустой (0 байт).")
+            raise APIError(400, "bad_request", tr("api.err_file_empty", effective_lang))
         if len(file_bytes) > self.app_server.max_upload_bytes:
             limit_mb = self.app_server.max_upload_bytes / (1024 * 1024)
             raise APIError(
                 413,
                 "payload_too_large",
-                f"Размер загружаемого файла превышает допустимый предел ({limit_mb:.2f} МБ).",
+                tr("api.err_payload_too_large", effective_lang, limit_mb=f"{limit_mb:.2f}"),
             )
 
         ext = Path(filename).suffix.lower()
         if ext not in _ALLOWED_EXTENSIONS:
-            raise APIError(
-                422,
-                "unprocessable_entity",
-                "Неподдерживаемый формат файла. Допустимы только .csv, .xlsx или .txt (1CClientBankExchange).",
-            )
+            raise APIError(422, "unprocessable_entity", tr("api.err_unsupported_ext", effective_lang))
 
-        params_payload: Any = None
-        if params_text is not None and params_text.strip():
-            try:
-                params_payload = json.loads(params_text)
-            except json.JSONDecodeError as exc:
-                raise APIError(400, "bad_request", "Поле 'params' содержит некорректный JSON.") from exc
-        params = parse_analysis_params(params_payload)
+        params = parse_analysis_params(params_payload, lang_hint=query_lang)
 
         try:
             parse_result = parse_statement(file_bytes, filename=filename)
         except (ValueError, ET.ParseError, zipfile.BadZipFile, UnicodeError) as exc:
-            raise APIError(422, "unprocessable_entity", f"Ошибка разбора выписки: {exc}") from exc
+            raise APIError(422, "unprocessable_entity", tr("api.err_upload_parse", params.lang, exc=exc)) from exc
 
         if not parse_result.transactions:
-            raise APIError(
-                422,
-                "unprocessable_entity",
-                "В загруженной выписке не найдено ни одной финансовой операции. Проверьте формат таблицы.",
-            )
+            raise APIError(422, "unprocessable_entity", tr("api.err_no_transactions", params.lang))
 
         session = self.app_server.session_store.create(
             source_name=filename,
@@ -721,13 +777,20 @@ class SalyqRadarRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, _build_session_response(session))
 
     def _handle_recalculate(self, session_id: str) -> None:
+        query_has_lang = "lang" in parse_qs(urlparse(self.path).query, keep_blank_values=True)
+        query_lang = self._get_query_lang(strict=True) if query_has_lang else None
+
         session = self.app_server.session_store.get(session_id)
         if session is None:
-            raise APIError(404, "not_found", "Сессия анализа не найдена или была удалена по лимиту памяти.")
+            err_lang = query_lang or DEFAULT_LANG
+            raise APIError(404, "not_found", tr("api.err_session_not_found", err_lang))
 
-        payload = self._read_json_body()
+        read_lang = query_lang or session.params.lang
+        payload = self._read_json_body(lang=read_lang)
         params_source = payload.get("params") if isinstance(payload.get("params"), dict) else payload
-        updated_params = parse_analysis_params(params_source, base=session.params)
+        top_lang = payload.get("lang") if "params" in payload else None
+        lang_hint = _resolve_lang_value(top_lang, read_lang) if top_lang is not None else query_lang
+        updated_params = parse_analysis_params(params_source, base=session.params, lang_hint=lang_hint)
 
         # Проверяем расчёт до фиксации новых параметров в сессии
         preview_session = AnalysisSession(

@@ -12,6 +12,7 @@ from salyqradar.constants import (
     CATEGORY_REFUND_EXPENSE,
     CATEGORY_REFUND_INCOME,
 )
+from salyqradar.i18n import localize_parser_warning, normalize_lang
 from salyqradar.models import AnalysisParams, AnalysisReport, ParseResult, StatementSummary
 from salyqradar.tax_engine.calendar import build_tax_calendar
 from salyqradar.tax_engine.classifier import classify_transactions
@@ -72,6 +73,7 @@ def analyze_statement(
 ) -> AnalysisReport:
     """Выполняет полный цикл классификации и расчёта налоговых показателей НК РК 2026."""
     cfg = params or AnalysisParams()
+    lang = normalize_lang(cfg.lang)
     ref_date = cfg.reference_date or parse_result.period_end or date.today()
 
     classified_txs = classify_transactions(
@@ -80,10 +82,11 @@ def analyze_statement(
         account_holder_name=parse_result.account_holder,
         tag_overrides=cfg.tag_overrides,
         regime_overrides=cfg.regime_overrides,
+        lang=lang,
     )
 
     summary = _build_summary(parse_result, classified_txs)
-    vat_status = evaluate_vat_threshold(classified_txs, reference_date=ref_date)
+    vat_status = evaluate_vat_threshold(classified_txs, reference_date=ref_date, lang=lang)
     regime_comparison = simulate_regimes(classified_txs, cfg)
 
     our_no_vat = next((r for r in regime_comparison if r.regime_code == "our_no_vat"), None)
@@ -92,7 +95,7 @@ def analyze_statement(
 
     calendar = build_tax_calendar(cfg, vat_status, reference_date=ref_date)
 
-    warnings = list(parse_result.warnings) + list(risks.mobile_transfers.warnings)
+    warnings = [localize_parser_warning(w, lang) for w in parse_result.warnings] + list(risks.mobile_transfers.warnings)
 
     return AnalysisReport(
         params=cfg,
