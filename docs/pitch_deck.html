@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>НалогРадар 2026 (SalyqRadar) — Презентация Tech Orda DevShow 2026</title>
+  <title>НалогРадар 2026 / СалықРадар 2026 (SalyqRadar) — Презентация Tech Orda DevShow 2026</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='26' font-weight='700' fill='%23ffffff'%3ENR%3C/text%3E%3C/svg%3E">
   <style>
     :root {
@@ -807,11 +807,39 @@
       border: 2px solid var(--primary);
     }
 
-    /* Слайд 4: 4 модуля + главный дашборд */
-    .s4-grid {
+    /* Слайд 4: 4 модуля сверху + 2 дашборда (RU / KZ) бок о бок */
+    .s4-modules {
       display: grid;
-      grid-template-columns: 0.86fr 1.18fr;
-      gap: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .s4-modules .module-item {
+      padding: 9px 11px;
+      gap: 8px;
+    }
+
+    .s4-modules .module-num {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+
+    .s4-modules .module-title {
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .s4-modules .module-desc {
+      font-size: 11.5px;
+      line-height: 1.32;
+    }
+
+    .s4-shots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
       flex: 1;
       min-height: 0;
     }
@@ -858,7 +886,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 0;
       flex-shrink: 0;
     }
 
@@ -1237,7 +1265,7 @@
               <div class="brand-mark brand-mark-lg">NR</div>
               <div>
                 <h1 class="hero-title">НалогРадар 2026</h1>
-                <div class="hero-en">SalyqRadar · Казахстан</div>
+                <div class="hero-en">СалықРадар 2026 · SalyqRadar · Казахстан</div>
               </div>
             </div>
 
@@ -1245,14 +1273,14 @@
               Рентген банковской выписки бизнеса под новый Налоговый кодекс РК за 10 секунд
             </p>
             <p class="hero-desc">
-              Локальный сервис экспресс-аудита банковских выписок для ИП, ТОО и аутсорсинговых бухгалтеров:
+              Локальный двуязычный (RU / KZ) сервис экспресс-аудита банковских выписок для ИП/ЖК, ТОО/ЖШС и аутсорсинговых бухгалтеров:
               контроль порога НДС 2026, выявление рисков ст. 286 НК РК и Приказа № 718, математический симулятор СНР vs ОУР.
             </p>
 
             <div class="hero-chips">
               <div class="hero-chip">Форматы: .csv · .xlsx · 1C (.txt)</div>
+              <div class="hero-chip">RU / KZ · Рус | Қаз (выписки, UI, PDF)</div>
               <div class="hero-chip">100% локально · без внешних LLM</div>
-              <div class="hero-chip">Python 3 stdlib · готовый PDF-отчёт</div>
             </div>
           </div>
 
@@ -1272,7 +1300,7 @@
               </div>
               <div class="hero-kpi-row">
                 <span>Подтверждённый факт MVP</span>
-                <strong class="tabular-nums" style="color: var(--ok);">2–23 мс · 34 теста OK</strong>
+                <strong class="tabular-nums" style="color: var(--ok);">2–23 мс · 38 тестов OK</strong>
               </div>
             </div>
           </div>
@@ -1453,17 +1481,17 @@
             <article class="card comp-card comp-card-highlight flex-1" style="display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <div class="card-head-row">
-                  <h3 class="card-title" style="color: var(--primary); font-size: 17px;">НалогРадар 2026 (SalyqRadar)</h3>
+                  <h3 class="card-title" style="color: var(--primary); font-size: 17px;">НалогРадар 2026 / СалықРадар 2026</h3>
                   <span class="badge badge-ok">Закрывает разрыв</span>
                 </div>
-                <ul class="bullet-list" style="color: var(--text); font-size: 13.5px;">
-                  <li>Читает сырые банковские выписки напрямую: <strong>.csv (Kaspi)</strong>, <strong>.xlsx (Halyk)</strong>, <strong>.txt (1C)</strong>.</li>
+                <ul class="bullet-list" style="color: var(--text); font-size: 13px;">
+                  <li>Читает сырые выписки на <strong>RU / KZ</strong> (<code class="inline-code">.csv</code>, <code class="inline-code">.xlsx</code>, <code class="inline-code">1C</code>): <strong>ЖШС, ЖК, ҚҚС, АСР, ЖБР, БСН/ЖСН, ЭШФ</strong>.</li>
                   <li>За <strong>&lt; 10 секунд</strong> рассчитывает порог НДС (с праздниками РК), ст. 286, Приказ № 718 и симулятор СНР vs ОУР.</li>
-                  <li>Работает <strong>100% локально</strong>: банковская тайна не отправляется в сторонние облака и LLM.</li>
+                  <li>Переключатель интерфейса <strong>Рус | Қаз</strong> и <strong>100% локальная</strong> обработка без внешних облаков и LLM.</li>
                 </ul>
               </div>
               <div style="font-size: 12.5px; font-weight: 700; color: var(--primary);">
-                Занимает пустую нишу экспресс-диагностики до и рядом с 1С.
+                Занимает пустую нишу двуязычной экспресс-диагностики до и рядом с 1С.
               </div>
             </article>
           </div>
@@ -1476,96 +1504,105 @@
       </footer>
     </section>
 
-    <!-- СЛАЙД 4: РЕШЕНИЕ И ГЛАВНЫЙ ДАШБОРД -->
+    <!-- СЛАЙД 4: РЕШЕНИЕ И ГЛАВНЫЙ ДАШБОРД (RU / KZ) -->
     <section class="slide" data-slide="4">
       <header class="slide-topbar">
         <div class="topbar-left">
           <div class="brand-mark">NR</div>
-          <span class="topbar-brand-name">НалогРадар 2026</span>
+          <span class="topbar-brand-name">НалогРадар 2026 / СалықРадар 2026</span>
           <span class="topbar-sep">|</span>
           <span class="topbar-section">Решение: 4 модуля на одном экране</span>
         </div>
         <div class="topbar-right">
-          <span class="badge badge-info">Кейс 1 · ТОО (Halyk .xlsx)</span>
+          <span class="badge badge-info">Кейс 1 · ТОО / ЖШС · RU / KZ</span>
           <span class="slide-num-pill tabular-nums">04 / 10</span>
         </div>
       </header>
 
-      <div class="slide-body">
+      <div class="slide-body" style="gap: 10px;">
         <div class="slide-header">
           <div>
-            <h2 class="slide-title">От банковской выписки до отчёта рисков за 10 секунд</h2>
-            <p class="slide-subtitle">Четыре аналитических модуля автоматически собирают управленческую картину по одной выгрузке из банка</p>
+            <h2 class="slide-title">От банковской выписки до отчёта рисков за 10 секунд (RU / KZ)</h2>
+            <p class="slide-subtitle">Четыре аналитических модуля и мгновенное переключение «Рус | Қаз» на одной выгрузке из банка</p>
           </div>
         </div>
 
-        <div class="s4-grid">
-          <div class="col-stack" style="justify-content: space-between;">
-            <div class="module-item">
-              <div class="module-num">1</div>
-              <div>
-                <div class="module-title">Приём выписок и 3 демо-кейса в 1 клик</div>
-                <div class="module-desc">Поддержка <strong>.csv (Kaspi)</strong>, <strong>.xlsx (Halyk)</strong> и <strong>.txt (1CClientBankExchange)</strong> до 10 МБ с очисткой шума и своих переводов.</div>
-              </div>
-            </div>
-
-            <div class="module-item">
-              <div class="module-num">2</div>
-              <div>
-                <div class="module-title">Радар порога НДС (10 000 МРП / 43,25 млн ₸)</div>
-                <div class="module-desc">Нарастающий оборот, остаток до порога, SVG-график по месяцам и прогнозная дата пробития или точный дедлайн <strong>5 рабочих дней</strong> с учётом праздников РК.</div>
-              </div>
-            </div>
-
-            <div class="module-item">
-              <div class="module-num">3</div>
-              <div>
-                <div class="module-title">Риск-радар: ст. 286, личные траты и № 718</div>
-                <div class="module-desc">Подсветка закупок у СНР и неподтверждённых B2B-контрагентов с расчётом прямых потерь КПН/ИПН в тенге и 3-месячным скользящим окном P2P.</div>
-              </div>
-            </div>
-
-            <div class="module-item">
-              <div class="module-num">4</div>
-              <div>
-                <div class="module-title">Симулятор режимов + Календарь + PDF-отчёт</div>
-                <div class="module-desc">Сравнение СНР (2%–6%), ОУР без НДС и ОУР с НДС 16%, сроки по форме 910.00 / 300.00 и выгрузка печатной сводки для бухгалтера.</div>
-              </div>
+        <div class="s4-modules">
+          <div class="module-item">
+            <div class="module-num">1</div>
+            <div>
+              <div class="module-title">Двуязычные парсеры RU/KZ</div>
+              <div class="module-desc"><strong>.csv</strong> (Kaspi), <strong>.xlsx</strong> (Halyk), <strong>.txt</strong> (1C) + термины <strong>ЖШС, ЖК, ҚҚС, АСР, ЖБР, БСН/ЖСН, ЭШФ</strong>.</div>
             </div>
           </div>
 
-          <div class="col-stack" style="gap: 8px;">
-            <div class="shot-frame flex-1">
-              <div class="shot-chrome">
-                <div class="shot-dots"><i></i><i></i><i></i></div>
-                <span class="shot-title">demo_too_vat_risk.xlsx · Главный дашборд: Радар НДС и Риск-радар</span>
-                <span class="badge badge-danger" style="padding: 1px 8px; font-size: 10.5px;">Порог превышен</span>
-              </div>
-              <div class="shot-img-box">
-                <img src="screenshots/01_too_vat_overview.png" alt="Главный дашборд НалогРадар 2026: радар порога НДС и риски по ст. 286 НК РК">
-              </div>
+          <div class="module-item">
+            <div class="module-num">2</div>
+            <div>
+              <div class="module-title">Радар порога НДС (10 000 МРП)</div>
+              <div class="module-desc">Оборот до <strong>43,25 млн ₸</strong>, SVG-график, прогноз даты и дедлайн <strong>5 раб. дн.</strong> с праздниками РК.</div>
             </div>
+          </div>
 
-            <div class="fact-strip">
-              <div class="fact-pill">
-                <small>Нарастающий оборот</small>
-                <strong class="tabular-nums" style="color: var(--danger);">45 200 000 ₸ (104,5%)</strong>
-              </div>
-              <div class="fact-pill">
-                <small>Дедлайн постановки на НДС</small>
-                <strong class="tabular-nums">до 21.10.2026 (5 раб. дн.)</strong>
-              </div>
-              <div class="fact-pill">
-                <small>Прямые потери по ст. 286</small>
-                <strong class="tabular-nums" style="color: var(--danger);">1 040 000 ₸ (20% КПН)</strong>
-              </div>
+          <div class="module-item">
+            <div class="module-num">3</div>
+            <div>
+              <div class="module-title">Риск-радар: ст. 286 и № 718</div>
+              <div class="module-desc">Потери КПН/ИПН у СНР/АСР, неподтверждённые B2B, личные траты и 3-мес. окно P2P.</div>
             </div>
+          </div>
+
+          <div class="module-item">
+            <div class="module-num">4</div>
+            <div>
+              <div class="module-title">Симулятор + RU/KZ PDF-отчёт</div>
+              <div class="module-desc">СНР vs ОУР, календарь РК, переключатель <strong>Рус | Қаз</strong> (с сохранением правок) и PDF на 2 языках.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s4-shots">
+          <div class="shot-frame">
+            <div class="shot-chrome">
+              <div class="shot-dots"><i></i><i></i><i></i></div>
+              <span class="shot-title">Рус · НалогРадар 2026 · Радар НДС и ст. 286</span>
+              <span class="badge badge-danger" style="padding: 1px 8px; font-size: 10.5px;">Порог превышен</span>
+            </div>
+            <div class="shot-img-box">
+              <img src="screenshots/01_too_vat_overview.png" alt="Главный дашборд НалогРадар 2026 на русском языке: радар порога НДС и риски по ст. 286 НК РК">
+            </div>
+          </div>
+
+          <div class="shot-frame">
+            <div class="shot-chrome">
+              <div class="shot-dots"><i></i><i></i><i></i></div>
+              <span class="shot-title">Қаз · СалықРадар 2026 · ҚҚС шегі және 286-бап</span>
+              <span class="badge badge-info" style="padding: 1px 8px; font-size: 10.5px;">Рус | Қаз</span>
+            </div>
+            <div class="shot-img-box">
+              <img src="screenshots/07_kz_interface_overview.png" alt="Интерфейс СалықРадар 2026 на казахском языке с переключателем Рус | Қаз">
+            </div>
+          </div>
+        </div>
+
+        <div class="fact-strip">
+          <div class="fact-pill">
+            <small>Нарастающий оборот (104,5%)</small>
+            <strong class="tabular-nums" style="color: var(--danger);">45 200 000 ₸</strong>
+          </div>
+          <div class="fact-pill">
+            <small>Дедлайн постановки на НДС / ҚҚС</small>
+            <strong class="tabular-nums">до 21.10.2026 (5 раб. дн.)</strong>
+          </div>
+          <div class="fact-pill">
+            <small>Прямые потери по ст. 286 НК РК</small>
+            <strong class="tabular-nums" style="color: var(--danger);">1 040 000 ₸ (20% КПН)</strong>
           </div>
         </div>
       </div>
 
       <footer class="slide-footer">
-        <span>НалогРадар 2026 (SalyqRadar) · Скриншот реального рабочего прототипа</span>
+        <span>НалогРадар 2026 / СалықРадар 2026 · Скриншоты рабочего прототипа (RU / KZ)</span>
         <span class="tabular-nums">Тайминг: 1:25–2:00 · Слайд 04 / 10</span>
       </footer>
     </section>
@@ -1692,13 +1729,13 @@
               <div class="arch-flow">
                 <div class="arch-step">
                   <span class="arch-step-badge">1. Парсеры</span>
-                  <strong>.csv · .xlsx · 1C</strong>
-                  <span><code class="inline-code">csv</code>, <code class="inline-code">zipfile+xml</code>, <code class="inline-code">1CClientBank</code></span>
+                  <strong>.csv · .xlsx · 1C (RU/KZ)</strong>
+                  <span><code class="inline-code">csv</code>, <code class="inline-code">zipfile+xml</code>, ЖШС/ЖК, БСН/ЖСН</span>
                 </div>
                 <div class="arch-step">
-                  <span class="arch-step-badge">2. Движок</span>
-                  <strong>Decimal НК РК</strong>
-                  <span>Классификатор, НДС, ст. 286, № 718, СНР/ОУР</span>
+                  <span class="arch-step-badge">2. Движок + i18n</span>
+                  <strong>Decimal + i18n.py</strong>
+                  <span>НК РК 2026, ҚҚС, АСР/ЖБР, ЭШФ (<code class="inline-code">ru/kk</code>)</span>
                 </div>
                 <div class="arch-step">
                   <span class="arch-step-badge">3. Память</span>
@@ -1707,8 +1744,8 @@
                 </div>
                 <div class="arch-step">
                   <span class="arch-step-badge">4. Вывод</span>
-                  <strong>Дашборд + PDF</strong>
-                  <span>SVG-графики, таблица правок, <code class="inline-code">@media print</code></span>
+                  <strong>Дашборд + PDF (RU/KZ)</strong>
+                  <span>Рус | Қаз, SVG-графики, <code class="inline-code">@media print</code></span>
                 </div>
               </div>
 
@@ -1730,8 +1767,8 @@
               <article class="card card-accent-ok" style="padding: 13px 15px;">
                 <h3 class="card-title" style="font-size: 14.5px; margin-bottom: 6px;">Нулевой шлейф зависимостей</h3>
                 <p class="card-text" style="font-size: 12.5px;">
-                  Чистый <strong>Python 3</strong> (стандартная библиотека: <code class="inline-code">http.server</code>, <code class="inline-code">csv</code>, <code class="inline-code">zipfile</code> + <code class="inline-code">xml</code>) и автономный
-                  <strong>HTML5 / CSS3 / Vanilla JS</strong>. Ноль пакетов <code class="inline-code">pip</code> и <code class="inline-code">node_modules</code> — быстрый и надёжный деплой в РК.
+                  Чистый <strong>Python 3</strong> (stdlib + модуль локализации <code class="inline-code">salyqradar/i18n.py</code> для <code class="inline-code">ru/kk</code>) и автономный
+                  <strong>HTML5 / CSS3 / Vanilla JS</strong>. Ноль пакетов <code class="inline-code">pip</code> и <code class="inline-code">node_modules</code> — быстрый деплой в РК.
                 </p>
               </article>
             </div>
@@ -1740,14 +1777,14 @@
           <div class="shot-frame">
             <div class="shot-chrome">
               <div class="shot-dots"><i></i><i></i><i></i></div>
-              <span class="shot-title">Печатный PDF-отчёт (@media print)</span>
+              <span class="shot-title">Печатный PDF-отчёт RU / KZ (@media print)</span>
               <span class="badge badge-ok" style="padding: 1px 8px; font-size: 10.5px;">Локальный экспорт</span>
             </div>
             <div class="shot-img-box">
               <img src="screenshots/06_print_report_preview.png" alt="Превью 4-страничного печатного PDF-отчёта НалогРадар 2026 для бухгалтера">
             </div>
             <div class="shot-caption">
-              Встроенный печатный PDF-отчёт для бухгалтера формируется прямо в браузере без серверных генераторов и сторонних библиотек.
+              Встроенный печатный PDF-отчёт для бухгалтера формируется локально на русском или казахском языке без серверных генераторов.
             </div>
           </div>
         </div>
@@ -1769,7 +1806,7 @@
           <span class="topbar-section">Симулятор режимов 2026 и результаты MVP</span>
         </div>
         <div class="topbar-right">
-          <span class="badge badge-ok">34 автотеста OK · 2–23 мс</span>
+          <span class="badge badge-ok">38 автотестов OK · 2–23 мс</span>
           <span class="slide-num-pill tabular-nums">07 / 10</span>
         </div>
       </header>
@@ -1828,8 +1865,8 @@
               </div>
               <ul class="bullet-list" style="margin-top: 2px; font-size: 12.5px;">
                 <li>Полный парсинг и расчёт за <strong class="tabular-nums">2–23 мс</strong> (на 23–322 операциях).</li>
-                <li><strong class="tabular-nums">34 автотеста</strong> (<code class="inline-code">unittest</code>) проходят без ошибок (<code class="inline-code">OK</code>).</li>
-                <li>Десктоп, адаптивная мобильная версия и печатный PDF-отчёт.</li>
+                <li><strong class="tabular-nums">38 автотестов</strong> (<code class="inline-code">unittest</code>) проходят <code class="inline-code">OK</code>, включая RU/KZ парсеры и API.</li>
+                <li>Интерфейс <strong>Рус | Қаз</strong> с сохранением правок, мобильный вид и PDF-отчёт.</li>
               </ul>
             </article>
           </div>
@@ -2000,7 +2037,7 @@
             </div>
             <h3 class="card-title" style="font-size: 15px; margin-bottom: 4px;">Отбор и MVP</h3>
             <p class="card-text" style="font-size: 12.5px;">
-              Парсеры (.csv, .xlsx, 1C), налоговый движок 2026, веб-дашборд, печатный PDF-отчёт и 34 автотеста.
+              Парсеры (.csv, .xlsx, 1C), движок 2026, локализация RU/KZ, веб-дашборд, PDF-отчёт и 38 автотестов.
             </p>
           </article>
 
@@ -2131,7 +2168,7 @@
               <ul class="bullet-list" style="font-size: 13.5px;">
                 <li>Архитектура сервиса и парсеры выписок (<code class="inline-code">.csv</code>, <code class="inline-code">.xlsx</code>, <code class="inline-code">1C</code>).</li>
                 <li>Детерминированный налоговый движок НК РК 2026 и Приказа № 718.</li>
-                <li>HTTP API, автономный веб-дашборд, печатный PDF-отчёт, 34 автотеста и деплой.</li>
+                <li>HTTP API, двуязычный дашборд (RU/KZ, <code class="inline-code">i18n.py</code>), PDF-отчёт, 38 автотестов и деплой.</li>
               </ul>
             </article>
 
@@ -2153,24 +2190,24 @@
           <div class="s10-glass-box">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
               <strong style="font-size: 15px;">План 3-минутного живого демо (прямо сейчас)</strong>
-              <span class="badge badge-glass-ok">3 сценария + PDF</span>
+              <span class="badge badge-glass-ok">3 сценария · Рус ↔ Қаз · PDF</span>
             </div>
             <div class="demo-steps-inline">
               <div class="demo-step-pill">
-                <strong>0:00–0:30</strong>
+                <strong>0:00–0:20</strong>
                 Загрузка выписки и 3 демо-кейса в 1 клик
               </div>
               <div class="demo-step-pill">
-                <strong>0:30–1:15</strong>
-                Радар порога НДС (43,25 млн ₸) и дедлайн 5 дн.
+                <strong>0:20–1:35</strong>
+                Радар НДС, ст. 286, ручная правка и «Рус ↔ Қаз»
               </div>
               <div class="demo-step-pill">
-                <strong>1:15–2:05</strong>
-                ст. 286, № 718 и ручной пересчёт в таблице
+                <strong>1:35–2:10</strong>
+                Приказ № 718 (ИП, 322 опер.) и личные траты
               </div>
               <div class="demo-step-pill">
-                <strong>2:05–2:50</strong>
-                Симулятор СНР vs ОУР и выгрузка PDF-отчёта
+                <strong>2:10–2:50</strong>
+                Симулятор СНР vs ОУР и выгрузка PDF (RU/KZ)
               </div>
             </div>
           </div>
